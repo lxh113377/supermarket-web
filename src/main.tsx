@@ -20,6 +20,11 @@ initSubmissionSync()
 const rootEl = document.getElementById('root')
 if (!rootEl) throw new Error('root element not found')
 
+// 首屏壳（构建期由 scripts/inline-critical-css.mjs 注入到 #root 里的纯 HTML 刊头）：
+// createRoot().render() 只接管 #root 的子树，不会删掉已存在的兄弟节点 ⇒ 必须自己摘。
+// 摘早了没用、摘晚了会让壳与真首屏重叠一帧 ⇒ 就在这里，挂载前一步。
+document.getElementById('boot-shell')?.remove()
+
 ReactDOM.createRoot(rootEl).render(
   <React.StrictMode>
     <HashRouter>

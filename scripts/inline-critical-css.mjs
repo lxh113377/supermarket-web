@@ -57,8 +57,35 @@ if (/<\/style/i.test(css)) {
 const hash = 'sha256-' + createHash('sha256').update(css, 'utf8').digest('base64')
 
 
-// ① 换链接为内联 <style>（保留 crossorigin 语义无关，样式同源）
-html = html.replace(link[0], '<style>' + css + '</style>')
+// ① 首屏壳（2026-12-01 · 首屏响应速度专项的收口件）─────────────────────────────
+// 为什么要有它（一手读数，不是设想）：本页是 SPA，真内容要等入口 chunk → react-vendor →
+// 首屏路由层四级串行下载 + 执行完才画出来。本地 4G/4xCPU 配对 A/B 实测（`_r93-perf/ab.mjs`，
+// 六轮交替取中位）：**FCP 1948ms → 516ms（−1432ms）**，LCP 不变（1948→1948，噪声内）。
+// 也就是说，用户点开链接后的 1.4 秒里浏览器里只有一块纯色 —— 体感就是"点了没反应"。
+// 这里用纯 HTML+CSS（零 JS、零新请求）先画出品牌壳，让第一帧就有内容；main.tsx 挂载前移除。
+//
+// ⚠️ 上一轮我把这一条判成"无收益并回滚"了，根因是 harness 取 paint 第一条（= first-paint）
+// 当作 FCP —— 骨架改的正是"何时有内容"，被这个口径完全遮蔽。**测量口径错了，结论就会反着走**：
+// 同一个对象在错的口径下是 0 差异，在真的 FCP 下是 −1.4s。修正后重测才敢落地。
+const BOOT_CSS = [
+  'html{background:#241e19}',
+  '.boot-shell{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#241e19;color:#f4efe7;text-align:center;padding:24px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}',
+  '.boot-mark{width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(150deg,#d9b166,#b18739 55%,#7a5c20);color:#2a221d;font-size:22px;font-weight:900;box-shadow:inset 0 0 0 1px rgb(217 177 102 / .5)}',
+  '.boot-name{margin:0;font-size:19px;font-weight:800;letter-spacing:.02em}',
+  '.boot-line{margin:0;font-size:12px;color:#a99c88;letter-spacing:.04em}',
+  // 时长 1.5s 与曲线 cubic-bezier(.16,1,.3,1) 都取自站内**在册**清单
+  // （motion-consistency 判据只认 50ms 网格 + 在册曲线；写 1.4s/ease-in-out 会被它判红）
+  '.boot-dot{width:6px;height:6px;border-radius:50%;background:#d9b166;animation:boot-pulse 1.5s cubic-bezier(.16,1,.3,1) infinite}',
+  '@keyframes boot-pulse{0%,100%{opacity:.3}50%{opacity:1}}',
+  '@media (prefers-reduced-motion:reduce){.boot-dot{animation:none;opacity:.8}}',
+].join('')
+const BOOT_HTML = '<div class="boot-shell" id="boot-shell" aria-hidden="true"><span class="boot-mark">柿</span><p class="boot-name">江科一站通</p><p class="boot-line">宿舍楼下的日常市集 · 正在开门</p><span class="boot-dot"></span></div>'
+const BOOT_HASH = 'sha256-' + createHash('sha256').update(BOOT_CSS, 'utf8').digest('base64')
+
+// ① 换链接为内联 <style>（保留 crossorigin 语义无关，样式同源）——壳样式块挂在它前面
+html = html.replace(link[0], '<style>' + BOOT_CSS + '</style>\n    <style>' + css + '</style>')
+// ①b 壳 DOM 落进 #root（main.tsx 在 createRoot 之前摘除；createRoot 只接管子树，不会删兄弟节点）
+html = html.replace('<div id="root"></div>', '<div id="root">' + BOOT_HTML + '</div>')
 // ①c 首屏路由 chunk 的 modulepreload（2026-11-30 · 首屏超慢专项）。
 // 实测水fall（本地 Edge 4G/4xCPU 模拟）：入口 index-*.js 执行完才由 routeLoaders 的
 // dynamic import 发现 HomePage-*.js ⇒ 又一趟往返；HomePage 自己的静态依赖又要再一跳。
@@ -103,7 +130,7 @@ if (!/\bstyle-src\b/.test(cspBody)) {
 }
 const patchedBody = cspBody.replace(/(style-src[^;]*)/, (m) => {
   let out = m.trimEnd()
-  for (const h of [hash]) if (!out.includes(h)) out += " '" + h + "'"
+  for (const h of [hash, BOOT_HASH]) if (!out.includes(h)) out += " '" + h + "'"
   return out
 })
 if (patchedBody === cspBody) {

@@ -17,7 +17,12 @@ let html = readFileSync(htmlPath, 'utf8')
 if (negative) html = html.replace(/(sha256-)([A-Za-z0-9+/])/, '$1A') // 故意改坏一位
 
 const problems = []
-const styleTag = /<style[\s>]([\s\S]*?)<\/style>/i.exec(html)
+// 2026-12-01：产物里现在有**两块**内联样式 —— 首屏壳（~1KB，构建期注入）与入口样式表（~140KB）。
+// 「第一个 <style>」不再等于入口样式表，否则截断自检会拿壳的字节数去比入口的标注（实测就是这么红的）。
+// 入口样式表 = 内容最长的那块；壳块单独按「哈希在 CSP 里被授权」核对（见下），两块各查各的，无豁免面。
+const styleBlocks = [...html.matchAll(/<style[\s>]([\s\S]*?)<\/style>/gi)].map((m) => m[1])
+const entryCss = styleBlocks.length ? [...styleBlocks].sort((a, b) => b.length - a.length)[0] : null
+const styleTag = entryCss ? [null, entryCss] : null
 if (!styleTag) problems.push('没有内联 <style> ⇒ 首屏 CSS 仍在外部链接上（渲染阻塞未消除）')
 if (/<link\b[^>]*\brel=["']stylesheet["']/i.test(html)) problems.push('仍存在 <link rel=stylesheet> ⇒ 内联没生效或重复')
 if (styleTag) {
@@ -35,6 +40,13 @@ if (styleTag) {
     if (!styleDir) problems.push('CSP 里没有 style-src 指令')
     else if (!styleDir.includes(hash)) problems.push('CSP 的 style-src 里没有这把哈希（' + hash.slice(0, 20) + '…）⇒ 内联样式会被拦掉，首屏等于没样式')
     if (styleDir && styleDir.includes("'unsafe-inline'")) problems.push("style-src 含 'unsafe-inline' ⇒ 回退了 F2 的收紧")
+    // 除入口样式表外的其它内联块（首屏壳）也必须逐块被授权：没授权的块上线就是死样式，
+    // 而且是静默的（浏览器只报一条 console，页面看起来"只是没排版"）。
+    for (const block of styleBlocks) {
+      if (block === entryCss) continue
+      const h = 'sha256-' + createHash('sha256').update(block, 'utf8').digest('base64')
+      if (!styleDir.includes(h)) problems.push('非入口内联块（首屏壳）的哈希不在 style-src 里（' + h.slice(0, 20) + '…）⇒ 上线即被拦，等于白画')
+    }
   }
   // 截断自检：产物里的 CSS 必须与磁盘上的同名字节数一致（内联过程不许悄悄改内容）
   const hp = path.join(dist, '_headers')
