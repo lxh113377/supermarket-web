@@ -1,5 +1,11 @@
 ## [未发布]
 
+- **首屏壳落地 + 一处测量口径纠错（第 93 轮第二笔）**：上一笔记的「首屏静态壳已试并回滚、FCP 无收益」是**错的**，根因在取数器：`_r93-perf/ab.mjs` 取 `performance.getEntriesByType('paint')` 的**第一条**当 FCP —— 那是 first-paint，不是 first-contentful-paint。壳改的正是「何时有内容」，在错口径下永远是 0 差异。修正后六轮交替配对 A/B：**FCP 1948→516ms（−1432ms）**、LCP 1948→1948（噪声内）、传输 +2KB。
+  落地：`scripts/inline-critical-css.mjs` 构建期注入纯 HTML+CSS 壳（零 JS、零新请求；样式块单独算 sha256 补进 CSP），`src/main.tsx` 在 `createRoot` 前摘除（createRoot 只接管子树，不删兄弟节点）。壳动画用站内**在册曲线** `cubic-bezier(.16,1,.3,1)` + 1.5s（50ms 网格），符合 motion-consistency 判据。
+  判据同步修：`check-inline-css` 原取「第一个 `<style>`」当入口样式表，产物现在有两块（壳 940B / 入口 142KB）⇒ 改成「取最长那块 + 其它块逐个核哈希授权」，负控腿实测仍判红。
+  **现网复测**（Lighthouse mobile/simulate，每批 3 样本中位）：r93a 改前 FCP 1941 / LCP 2931 → r93d 改后 **FCP 1344（−31%）/ LCP 2499（−15%）**，性能分中位 0.90→0.93。顾客端 github.io 已按 d94ae40 部署（dispatch run 46473513548 success，线上 HTML 实测含 boot-shell）。
+  判据：oxlint 0 / 双 tsc 0 / vitest 2197 / inline-css（含负控）/ csp / bundle-size / cache-headers / doc-consistency / memory-volume 7/7 / pointer-sync 5/5 全绿。
+  回滚 = 删 `inline-critical-css.mjs` 的 BOOT_CSS/BOOT_HTML 段与 `main.tsx` 的摘壳行。
 - **receipt-refresh 自动刷新链闭环：bot 直推改 PR（治 GH006 分支保护）**：
   - **旧形态**：`receipt-refresh` job 晚间刷新两份带时刻读数后 `git push origin HEAD:main` ⇒ 被 main 的分支保护以 GH006 拒绝；bot 提交因此落不到 main，下一次人工推送还会被 `ci-green-contract` 判 UNKNOWN。
   - **改法**：commit 到临时分支 `bot/receipt-refresh-<UTC>` 并 push，再用 `gh pr create --base main --head <branch>` 开 PR；job 级补 `pull-requests: write`。按 GitHub 官方文档，`GITHUB_TOKEN` 建的 PR 会触发 opened run 但处于 approval-required，故保留 `gh workflow run ci.yml --ref <branch>` 在 head 分支显式起 CI（dispatch 事件总是创建 run；40 位 SHA 会被 API 拒 422，只按分支名触发）。
@@ -6131,3 +6137,4 @@ stub 5 过 / 三档视口实测不对称 10% / 8% / 0%（改前 59% / 68% / 72%�
 
 ### 文档
 - README 校正测试数量（82 → 实测 168）与 CI 描述
+
