@@ -1,5 +1,13 @@
 ## [未发布]
 
+- **receipt-refresh 自动刷新链闭环：bot 直推改 PR（治 GH006 分支保护）**：
+  - **旧形态**：`receipt-refresh` job 晚间刷新两份带时刻读数后 `git push origin HEAD:main` ⇒ 被 main 的分支保护以 GH006 拒绝；bot 提交因此落不到 main，下一次人工推送还会被 `ci-green-contract` 判 UNKNOWN。
+  - **改法**：commit 到临时分支 `bot/receipt-refresh-<UTC>` 并 push，再用 `gh pr create --base main --head <branch>` 开 PR；job 级补 `pull-requests: write`。按 GitHub 官方文档，`GITHUB_TOKEN` 建的 PR 会触发 opened run 但处于 approval-required，故保留 `gh workflow run ci.yml --ref <branch>` 在 head 分支显式起 CI（dispatch 事件总是创建 run；40 位 SHA 会被 API 拒 422，只按分支名触发）。
+  - **auto-merge**：查 `gh api repos/lxh113377/supermarket-web` 实测 `allow_auto_merge=false` ⇒ 不加 auto-merge；bot 不自行批准，需有写权限的人合并，PR 的 5 个 required checks 全绿后读数才落 main 并带上 CI 回执。
+  - **验证**：`npx vitest run tests/ciWorkflow.test.ts` ⇒ 43 passed；`git diff --check` 无报错。
+  - **未闭环项**：bot PR 的最终合并需有写权限的人完成（仓库关闭 auto-merge，且 GITHUB_TOKEN 无权批准自己开的 PR）。
+
+
 - **首屏响应速度专项（手机）· 第 93 轮**：目标「手机打开网页很慢（首屏响应速度）」。诊断=本地 4G/4xCPU 模拟下同构建配对 A/B（`_r93-perf/ab.mjs`，两臂交替跑 6 轮取中位），改前 FCP 472ms / LCP 2200ms（本地 harness，已按线上口径 gzip）。四处真因与处置：
   ① **首屏路由两跳串行**：入口 chunk 执行完才由 `routeLoaders` 的 dynamic import 发现 `HomePage-*.js`，它自己的静态依赖（products-seed / format / categories / useBusinessHours / CustomerHeader / BrandMark）又要再一跳 ⇒ 首屏内容晚 ~800ms 出现。处置 = 构建期把**首屏路由及其一层静态依赖**写进 `<link rel="modulepreload">`（`scripts/inline-critical-css.mjs` ①c，文件名带 hash 只能构建期生成）。实测 LCP 2772→1960ms（−812ms）；反向验证过「递归到底」的版本会预载 70 个 chunk、多下 238KB，LCP 反而 +1.0s ⇒ 只下探一层。
   ② **首屏展台图取 800w**：412px 宽下展示位仅 183px，却下 36–96KB 的 800w。处置 = `MarketHero` 改用 400w 变体 + `srcSet/sizes`（宽屏仍取 800w），省 60–80KB/张。
