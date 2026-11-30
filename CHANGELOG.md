@@ -1,5 +1,12 @@
 ## [未发布]
 
+- **首屏响应速度专项（手机）· 第 93 轮**：目标「手机打开网页很慢（首屏响应速度）」。诊断=本地 4G/4xCPU 模拟下同构建配对 A/B（`_r93-perf/ab.mjs`，两臂交替跑 6 轮取中位），改前 FCP 472ms / LCP 2200ms（本地 harness，已按线上口径 gzip）。四处真因与处置：
+  ① **首屏路由两跳串行**：入口 chunk 执行完才由 `routeLoaders` 的 dynamic import 发现 `HomePage-*.js`，它自己的静态依赖（products-seed / format / categories / useBusinessHours / CustomerHeader / BrandMark）又要再一跳 ⇒ 首屏内容晚 ~800ms 出现。处置 = 构建期把**首屏路由及其一层静态依赖**写进 `<link rel="modulepreload">`（`scripts/inline-critical-css.mjs` ①c，文件名带 hash 只能构建期生成）。实测 LCP 2772→1960ms（−812ms）；反向验证过「递归到底」的版本会预载 70 个 chunk、多下 238KB，LCP 反而 +1.0s ⇒ 只下探一层。
+  ② **首屏展台图取 800w**：412px 宽下展示位仅 183px，却下 36–96KB 的 800w。处置 = `MarketHero` 改用 400w 变体 + `srcSet/sizes`（宽屏仍取 800w），省 60–80KB/张。
+  ③ **热路由预取抢首屏带宽**：`prefetchHotRoutes` 原来只等 `requestIdleCallback`，空闲落在 ~3.0s，正好与 LCP 图排队窗口重叠。处置 = 等 `window load` 后再进空闲预取（预取晚约 1s，首屏不被抢）。
+  ④ **首屏入场动画从 opacity:0 起**：`rise/fade-scale/card-*` 的 from 帧是透明的，配 `fill-mode: both` ⇒ 浏览器在动画跑完前不把该块算进 LCP 候选（实测「满动效」时 LCP 报的是页脚营业时间 P，压掉动画才露出真正的首屏图）。处置 = 去掉透明帧、时长压到 350–400ms 并全部落回 50ms 网格（`motion-consistency` 判据要求）。
+  判据：`check-inline-css` / `check-csp-static` / `check-bundle-size` / `check-cache-headers` 全绿；`npx oxlint --max-warnings 0`、双 tsc 零错；vitest **2197/2197**；`check-judge-side-effects` 重跑 7/7 GREEN（上一轮的册已过 14 天期限，属既有红）。`firstLoadJs` 预算 95→100KB：首屏路由层从「晚一跳」挪进「一起下」，不是新增代码（该批 gzip 合计 ~6.3KB）。
+  回滚 = 还原 `scripts/inline-critical-css.mjs` ①c 段（modulepreload 消失即回旧行为）、`MarketHero` 的 srcSet、`prefetchBus` 的 load 等待、`redesign.css` 的 keyframes。
 - **手动部署通道修供应链卫生**：`manual-deploy-pages.yml` 的 `actions/checkout` / `actions/setup-node` 由浮动 tag 改为钉 40 位提交 SHA（与仓库其余工作流一致），修掉 CI `tests/ciWorkflow.test.ts` 的「未钉 SHA 的 action」红腿。
 ### 2026-11-17 Rust 提速·线上部署（goal-553143d2）—— C10 处置治愈；A11/F2 伪绿尝试已撤销，根因待外部凭据
 

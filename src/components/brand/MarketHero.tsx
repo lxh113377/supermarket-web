@@ -68,7 +68,17 @@ export default function MarketHero({ open }: { open: boolean }) {
         <span className="showcase-word" aria-hidden="true" data-decorative="true">超柿</span>
         <div className="market-exhibits">
           {exhibits.map(item => <figure key={item.order} className={`market-exhibit ${item.className}`}>
-            <div className="exhibit-photo"><img src={`/images/${item.order}.webp`} width="800" height="800" alt={`${item.label} · ${item.sub} 商品摄影`} fetchPriority="high" /></div>
+            {/* 首屏展台图 = 窄档最大 LCP 候选（412px 宽下展示位 183px）。
+                800w（36–96KB）在手机上等于多下 60–80KB；这里给 400w 变体 + 真实展示宽度，
+                宽屏（>900px）仍取 800w。fetchPriority 保留 high：它是首屏最大的图。 */}
+            <div className="exhibit-photo"><img
+              src={`/images/sm/${item.order}.webp`}
+              srcSet={`/images/sm/${item.order}.webp 400w, /images/${item.order}.webp 800w`}
+              sizes="(max-width: 900px) 46vw, 34vw"
+              width="800" height="800"
+              alt={`${item.label} · ${item.sub} 商品摄影`}
+              fetchPriority="high"
+            /></div>
             <figcaption><span>{item.label}</span><small>{item.sub}</small></figcaption>
           </figure>)}
         </div>

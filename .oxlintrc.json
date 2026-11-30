@@ -5,7 +5,19 @@
     "browser": true,
     "es2024": true
   },
-  "ignorePatterns": ["public/shared/**", "public/user/**", "public/admin/**", "vendor/**"],
+  "ignorePatterns": [
+    "public/shared/**",
+    "public/user/**",
+    "public/admin/**",
+    "vendor/**",
+    "_incoming/**",
+    "_r*-probe/**",
+    "_r*-perf/**",
+    "_backup/**",
+    "_trash/**",
+    "archive/**",
+    "cdp-*.cjs"
+  ],
   "rules": {
     "no-console": ["warn", { "allow": ["warn", "error"] }],
     "no-debugger": "error",

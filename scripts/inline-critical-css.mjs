@@ -23,7 +23,9 @@ if (!existsSync(htmlPath)) {
 let html = readFileSync(htmlPath, 'utf8')
 
 // 幂等：已经内联过就跳过（重复跑 build 不会把哈希叠第二遍）
-if (/<style[\s>]/i.test(html) && /style-src[^;]*sha256-/.test(html)) {
+// ⚠️ 2026-11-30：源 index.html 现在自带一块首屏骨架 <style>，所以「有 <style>」不再等于
+// 「入口样式表已内联」——判据改成「入口样式表链接不在了 ∧ CSP 已带 sha256」。
+if (!/<link\b[^>]*\brel=["']stylesheet["']/i.test(html) && /style-src[^;]*sha256-/.test(html)) {
   console.log('[inline-css] 已是内联口径，跳过')
   process.exit(0)
 }
@@ -54,8 +56,35 @@ if (/<\/style/i.test(css)) {
 }
 const hash = 'sha256-' + createHash('sha256').update(css, 'utf8').digest('base64')
 
+
 // ① 换链接为内联 <style>（保留 crossorigin 语义无关，样式同源）
 html = html.replace(link[0], '<style>' + css + '</style>')
+// ①c 首屏路由 chunk 的 modulepreload（2026-11-30 · 首屏超慢专项）。
+// 实测水fall（本地 Edge 4G/4xCPU 模拟）：入口 index-*.js 执行完才由 routeLoaders 的
+// dynamic import 发现 HomePage-*.js ⇒ 又一趟往返；HomePage 自己的静态依赖又要再一跳。
+// 落地路由是 /（HashRouter），这一串首屏必然要 ⇒ 构建期按产物文件名递归写进 modulepreload，
+// 让它们与 react-vendor 同时开跑。文件名带 hash，只有构建期知道 ⇒ 只能在这一步做。
+// 代价：深链进站的人多下 ~6KB（gzip）—— 换首屏 600ms，值。
+const preloadSet = (() => {
+  const assetsDir = path.join(dist, 'assets')
+  let first
+  try { first = readdirSync(assetsDir).find((x) => /^HomePage-[A-Za-z0-9_-]+[.]js$/.test(x)) } catch { return [] }
+  if (!first) return []
+  const RE_CHUNK = /["']\.\/([A-Za-z0-9_.-]+\.js)["']/g
+  let src = ''
+  try { src = readFileSync(path.join(assetsDir, first), 'utf8') } catch { return ['./assets/' + first] }
+  // ⚠️ 只下探**一层**：HomePage 的静态依赖。再往下会连带把其它路由的 chunk 也预载进来
+  //（实测递归到底收集到 70 条 ⇒ 首屏多下 238KB、LCP 反而 +1.0s，把首屏图挤到后面）。
+  const deps = new Set()
+  for (const m of src.matchAll(RE_CHUNK)) deps.add(m[1])
+  return ['./assets/' + first, ...[...deps].map((f) => './assets/' + f)]
+})()
+const missingPreload = preloadSet.filter((u) => !html.includes(u))
+if (missingPreload.length) {
+  const tags = missingPreload.map((u) => '    <link rel="modulepreload" crossorigin href="' + u + '" />').join(String.fromCharCode(10))
+  html = html.replace('</head>', tags + String.fromCharCode(10) + '  </head>')
+}
+
 // ② 把哈希补进 CSP 的 style-src —— **必须只在 CSP meta 的 content 里动手**。
 // 第一版按裸正则 /style-src[^;]*/ 全局找第一处匹配，结果命中 HTML 注释里的
 // 「去掉 style-src 'unsafe-inline'」那句话，哈希被插进了注释：文件里"有"这串哈希
@@ -72,7 +101,11 @@ if (!/\bstyle-src\b/.test(cspBody)) {
   console.error('[inline-css] CSP 里没有 style-src ⇒ 无法授权内联，已回滚')
   process.exit(2)
 }
-const patchedBody = cspBody.replace(/(style-src[^;]*)/, (m) => (m.includes(hash) ? m : m.trimEnd() + " '" + hash + "'"))
+const patchedBody = cspBody.replace(/(style-src[^;]*)/, (m) => {
+  let out = m.trimEnd()
+  for (const h of [hash]) if (!out.includes(h)) out += " '" + h + "'"
+  return out
+})
 if (patchedBody === cspBody) {
   console.error('[inline-css] style-src 授权未发生变化 ⇒ 中止（不写半成品）')
   process.exit(2)

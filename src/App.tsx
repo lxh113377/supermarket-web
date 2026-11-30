@@ -48,8 +48,10 @@ function RouteLoader() {
 
 
 export default function App() {
-  // 首屏渲染完成后，空闲时段预取高频路由（分类 / 商城 / 详情 / 购物车）。
-  // 不阻塞首屏：请求全部在 requestIdleCallback（降级 setTimeout）中发起。
+  // 空闲时段预取高频路由（分类 / 商城 / 详情 / 购物车）。
+  // 2026-11-30 修正：原来只等 requestIdleCallback（本地实测落在 3.0s）——那一刻正是首屏
+  // 展台图（LCP 候选，800w 系列）排队下载的窗口，预取把带宽抢走，用户看到的是「图一块块冒出来」。
+  // 现在等 window load（首屏资源都到位）再进空闲预取：预取晚 ~1s，首屏不被抢。
   useEffect(() => {
     prefetchHotRoutes()
   }, [])

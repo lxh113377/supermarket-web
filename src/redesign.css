@@ -101,25 +101,25 @@
   background: radial-gradient(55% 55% at 60% 60%, rgb(31 74 57 / 0.3), transparent 72%);
 }
 .market-hero-copy { position: relative; z-index: 2; align-self: center; padding-bottom: 32px; }
-.hero-eyebrow { display: flex; align-items: center; gap: 14px; animation: rise 700ms cubic-bezier(0.16, 1, 0.3, 1) 50ms both; }
+.hero-eyebrow { display: flex; align-items: center; gap: 14px; animation: rise 300ms cubic-bezier(0.16, 1, 0.3, 1) 0ms both; }
 .hero-index { color: #f4efe7; font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif; font-weight: 700; border-bottom: 1px solid #b18739; padding-bottom: 3px; }
 .market-title {
   margin: 24px 0 0; font-size: clamp(52px, 6.2vw, 104px); line-height: 1.14; letter-spacing: -0.03em; font-weight: 900;
-  color: #f4efe7; text-wrap: balance; animation: rise 850ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both;
+  color: #f4efe7; text-wrap: balance; animation: rise 350ms cubic-bezier(0.16, 1, 0.3, 1) 50ms both;
 }
 .market-title > span { color: #d9b166; white-space: nowrap; }
-.market-intro { margin-top: 22px; font-size: 15px; line-height: 2; letter-spacing: 0.03em; color: #a99c88; animation: rise 750ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both; }
-.market-actions { display: flex; align-items: center; gap: 26px; margin-top: 30px; animation: rise 750ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both; }
+.market-intro { margin-top: 22px; font-size: 15px; line-height: 2; letter-spacing: 0.03em; color: #a99c88; animation: rise 350ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both; }
+.market-actions { display: flex; align-items: center; gap: 26px; margin-top: 30px; animation: rise 350ms cubic-bezier(0.16, 1, 0.3, 1) 150ms both; }
 .market-hero .text-link { color: #f4efe7; border-color: rgb(217 177 102 / 0.4); }
 .market-hero .text-link:hover { color: #d9b166; border-color: #b18739; }
-.market-facts { display: flex; gap: 32px; margin-top: 40px; animation: rise 750ms cubic-bezier(0.16, 1, 0.3, 1) 400ms both; }
+.market-facts { display: flex; gap: 32px; margin-top: 40px; animation: rise 350ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both; }
 .market-facts > div { display: flex; flex-direction: column; gap: 6px; }
 .market-facts > div + div { padding-left: 26px; border-left: 1px solid rgb(217 177 102 / 0.25); }
 .market-facts span { font-size: 10px; color: #a99c88; letter-spacing: 0.08em; }
 .market-facts strong { font-size: 12.5px; font-weight: 600; color: #f4efe7; }
 
 /* 右侧展台：被灯打亮的暖台，商品图压成三张错落拍立得 */
-.market-showcase { --hero-shift: 0px; position: relative; min-height: 540px; transform: translateY(var(--hero-shift)); will-change: transform; animation: fade-scale 950ms cubic-bezier(0.16, 1, 0.3, 1) 150ms both; z-index: 2; }
+.market-showcase { --hero-shift: 0px; position: relative; min-height: 540px; transform: translateY(var(--hero-shift)); will-change: transform; animation: fade-scale 400ms cubic-bezier(0.16, 1, 0.3, 1) 50ms both; z-index: 2; }
 .showcase-orbit {
   position: absolute; width: min(38vw, 520px); height: min(38vw, 520px); top: 3%; left: 7%; border-radius: 50%;
   background: radial-gradient(circle at 38% 32%, rgb(217 177 102 / 0.2), rgb(31 74 57 / 0.28) 62%, transparent 74%);
@@ -137,7 +137,7 @@
   display: grid; place-content: center; border-radius: 50%; background: #1f4a39; color: #f4efe7;
   font-size: 15px; font-weight: 900; line-height: 1.3; letter-spacing: -0.02em; text-align: center;
   transform: rotate(11deg); box-shadow: 0 0 0 1px rgb(217 177 102 / 0.5), 0 10px 26px -12px rgb(0 0 0 / 0.7);
-  animation: sticker-in 800ms cubic-bezier(0.16, 1, 0.3, 1) 550ms both;
+  animation: sticker-in 350ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both;
 }
 .market-exhibits { position: absolute; inset: 34px 0 16px; pointer-events: none; }
 .market-exhibit { position: absolute; margin: 0; width: 42%; pointer-events: auto; }
@@ -152,9 +152,9 @@
 .market-exhibit figcaption { display: flex; align-items: baseline; gap: 9px; padding-top: 10px; }
 .market-exhibit figcaption > span { font-size: 19px; font-weight: 900; letter-spacing: -0.04em; color: #f4efe7; }
 .market-exhibit figcaption small { font-size: 11px; color: #a99c88; }
-.exhibit-back { left: 0; top: 54px; z-index: 2; transform: rotate(-7deg); animation: card-left 950ms cubic-bezier(0.16, 1, 0.3, 1) 400ms both; }
-.exhibit-front { left: 30%; top: 14px; z-index: 3; width: 46%; transform: rotate(4deg); animation: card-center 950ms cubic-bezier(0.16, 1, 0.3, 1) 250ms both; }
-.exhibit-side { right: 0; top: 160px; z-index: 2; width: 34%; transform: rotate(10deg); animation: card-right 950ms cubic-bezier(0.16, 1, 0.3, 1) 500ms both; }
+.exhibit-back { left: 0; top: 54px; z-index: 2; transform: rotate(-7deg); animation: card-left 400ms cubic-bezier(0.16, 1, 0.3, 1) 150ms both; }
+.exhibit-front { left: 30%; top: 14px; z-index: 3; width: 46%; transform: rotate(4deg); animation: card-center 400ms cubic-bezier(0.16, 1, 0.3, 1) 100ms both; }
+.exhibit-side { right: 0; top: 160px; z-index: 2; width: 34%; transform: rotate(10deg); animation: card-right 400ms cubic-bezier(0.16, 1, 0.3, 1) 200ms both; }
 .exhibit-back .exhibit-photo { border-radius: 999px 999px 3px 3px; }
 .exhibit-side .exhibit-photo { border-radius: 3px 54px 3px 3px; }
 .showcase-note { position: absolute; bottom: 6px; left: 14%; display: flex; gap: 9px; align-items: center; font-size: 11px; color: #a99c88; }
@@ -201,12 +201,20 @@
 .home-footer { display: flex; justify-content: space-between; gap: 24px; padding: 24px clamp(20px, 4vw, 64px); font-size: 10px; color: #a99c88; border-top: 1px solid rgb(217 177 102 / 0.2); background: #241e19; }
 .home-footer i { color: #b18739; font-style: normal; margin: 0 6px; }
 
-@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes fade-scale { from { opacity: 0; transform: translateY(30px) scale(0.965); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes sticker-in { from { opacity: 0; transform: rotate(34deg) scale(0.5); } to { opacity: 1; transform: rotate(11deg) scale(1); } }
-@keyframes card-left { from { opacity: 0; transform: translate(-42px, 32px) rotate(-20deg); } to { opacity: 1; transform: rotate(-7deg); } }
-@keyframes card-center { from { opacity: 0; transform: translateY(60px) rotate(-3deg); } to { opacity: 1; transform: rotate(4deg); } }
-@keyframes card-right { from { opacity: 0; transform: translate(52px, 32px) rotate(21deg); } to { opacity: 1; transform: rotate(10deg); } }
+/* ⚠️ 首屏入场动画的第一帧**不是** opacity: 0（2026-11-30 实测修正）。
+   旧版 rise/fade-scale/card-* 都从 opacity:0 起，配 animation-fill-mode: both ⇒
+   浏览器在动画跑完之前不会把这一块算进 LCP 候选：本地实测同一份构建，
+   LCP 元素在「满动效」下报的是页脚营业时间 P（4592ms），把动画媒体查询压成
+   reduce（等价于不跑）后才露出真正的最大元素——首屏展台图 IMG（4352ms）。
+   也就是说，用户第一眼看到的大字与展台图，其计时被自己的入场动画往后推了。
+   现在只保留位移/缩放（没有任何一帧是透明的，元素从第一帧就是可见的），
+   时长也压到 1/3：入场仍然「有」，但不再扣着首屏内容不放。 */
+@keyframes rise { from { transform: translateY(14px); } to { transform: translateY(0); } }
+@keyframes fade-scale { from { transform: translateY(16px) scale(0.985); } to { transform: translateY(0) scale(1); } }
+@keyframes sticker-in { from { transform: rotate(26deg) scale(0.72); } to { transform: rotate(11deg) scale(1); } }
+@keyframes card-left { from { transform: translate(-26px, 20px) rotate(-13deg); } to { transform: rotate(-7deg); } }
+@keyframes card-center { from { transform: translateY(32px) rotate(-1deg); } to { transform: rotate(4deg); } }
+@keyframes card-right { from { transform: translate(32px, 20px) rotate(15deg); } to { transform: rotate(10deg); } }
 /* ══ 商城（顾客端列表页）══ */
 .market-shop { color: rgb(var(--t-ink)); background: rgb(var(--t-surface)); }
 .market-shop .site-header { flex: 0 0 auto; }

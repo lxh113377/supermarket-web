@@ -52,10 +52,16 @@ export function prefetchRoute(key: string) {
  * 只在窗口空闲时执行，不抢占首屏的带宽与主线程； chunk 间用 setTimeout
  * 错峰（原嵌套 onIdle 双重等待最长 4.8s，低端机首屏后久无预取）。
  */
+/** 等 window load 之后才进空闲预取（2026-11-30 实测修正）。
+ *  只等 requestIdleCallback 时，空闲落在 ~3.0s —— 正好和首屏展台图（LCP 候选构图）
+ *  抢同一条下行；实测首屏 FCP→LCP 之间多出 ~1.5s 的空白期。改成 load 之后再空闲：
+ *  首屏资源全部到位才发预取，代价是预取晚 ~1s（hover 预取那条路不受影响）。 */
 export function prefetchHotRoutes(keys: string[] = ['category', 'shop', 'product', 'cart']) {
-  onIdle(() => {
+  const begin = () => onIdle(() => {
     keys.forEach((k, i) => {
       setTimeout(() => load(k), i * 300)
     })
-  }, 3000)
+  }, 2000)
+  if (typeof document !== 'undefined' && document.readyState === 'complete') begin()
+  else if (typeof window !== 'undefined') window.addEventListener('load', begin, { once: true })
 }

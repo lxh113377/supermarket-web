@@ -105,9 +105,31 @@ describe('时机（预取必须赶在点击前）', () => {
     vi.useFakeTimers()
     prefetchHotRoutes()
     flushIdle()
-    expect(ric.mock.calls[0][1]).toEqual({ timeout: 3000 })
+    // 2026-11-30：idle 超时由 3000 收到 2000 —— 热路由预取现在必须等 window load
+    // （首屏展台图那时才下完），等待本身不再需要留 3s 的余量。
+    expect(ric.mock.calls[0][1]).toEqual({ timeout: 2000 })
     vi.advanceTimersByTime(2000)
     vi.runOnlyPendingTimers()
+    vi.useRealTimers()
+  })
+
+  it('热路由预取必须等 window load：文档未就绪时一个 chunk 都不发（2026-11-30 首屏实测）', () => {
+    // 一手读数：只等 requestIdleCallback 时，空闲落在 ~3.0s，正好和首屏展台图
+    // （LCP 候选）抢同一条下行；FCP→LCP 之间的空白期因此被拉长。
+    // 这条锁的是"不许抢"：readyState 未 complete 时，连 idle 回调都不该排上。
+    vi.useFakeTimers()
+    const doc = Object.getOwnPropertyDescriptor(Document.prototype, 'readyState')
+    Object.defineProperty(document, 'readyState', { configurable: true, get: () => 'loading' })
+    const factory = vi.fn().mockResolvedValue({})
+    registerRouteFactory('hot-load-gate', factory)
+    prefetchHotRoutes(['hot-load-gate'])
+    expect(ric).not.toHaveBeenCalled()
+    window.dispatchEvent(new Event('load'))
+    expect(ric).toHaveBeenCalledTimes(1)
+    flushIdle()
+    vi.advanceTimersByTime(0)
+    expect(factory).toHaveBeenCalledTimes(1)
+    if (doc) Object.defineProperty(document, 'readyState', doc)
     vi.useRealTimers()
   })
 })
