@@ -1,0 +1,20 @@
+name: Probe CF token scopes
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe analytics graphql with CF_D1_BACKUP_TOKEN
+        env:
+          CF_TOKEN: ${{ secrets.CF_D1_BACKUP_TOKEN }}
+          ACC: 04b1466b2606b678a332fe6f26aa87ec
+        run: |
+          echo "--- verify token ---"
+          curl -s -H "Authorization: Bearer $CF_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | head -c 600
+          echo
+          echo "--- graphql d1Analytics ---"
+          curl -s -X POST https://api.cloudflare.com/client/v4/graphql             -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json"             -d "{\"query\":\"query{viewer{accounts(filter:{accountTag:\\\"$ACC\\\"}){accountTag d1AnalyticsAdaptiveGroups(limit:3,filter:{datetime_geq:\\\"2026-11-30T00:00:00Z\\\"}){sum{rowsRead rowsWritten}}}}}}\"}" | head -c 1200
