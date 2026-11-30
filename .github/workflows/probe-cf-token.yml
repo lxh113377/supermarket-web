@@ -8,13 +8,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Probe analytics graphql with CF_D1_BACKUP_TOKEN
+      - name: Probe analytics graphql
         env:
           CF_TOKEN: ${{ secrets.CF_D1_BACKUP_TOKEN }}
-          ACC: 04b1466b2606b678a332fe6f26aa87ec
         run: |
-          echo "--- verify token ---"
-          curl -s -H "Authorization: Bearer $CF_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | head -c 600
+          cat > q.json <<'EOF'
+          {"query":"query($acc:String!){viewer{accounts(filter:{accountTag:$acc}){accountTag d1AnalyticsAdaptiveGroups(limit:3,filter:{datetime_geq:\"2026-11-30T00:00:00Z\"}){sum{rowsRead rowsWritten}}}}}","variables":{"acc":"04b1466b2606b678a332fe6f26aa87ec"}}
+          EOF
+          echo "--- with variable ---"
+          curl -s -X POST https://api.cloudflare.com/client/v4/graphql             -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json"             --data @q.json | head -c 900
           echo
-          echo "--- graphql d1Analytics ---"
-          curl -s -X POST https://api.cloudflare.com/client/v4/graphql             -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json"             -d "{\"query\":\"query{viewer{accounts(filter:{accountTag:\\\"$ACC\\\"}){accountTag d1AnalyticsAdaptiveGroups(limit:3,filter:{datetime_geq:\\\"2026-11-30T00:00:00Z\\\"}){sum{rowsRead rowsWritten}}}}}}\"}" | head -c 1200
+          echo "--- old token (CLOUDFLARE_API_TOKEN) same query ---"
+          cat > q2.json <<'EOF'
+          {"query":"query($acc:String!){viewer{accounts(filter:{accountTag:$acc}){accountTag d1AnalyticsAdaptiveGroups(limit:1,filter:{datetime_geq:\"2026-11-30T00:00:00Z\"}){sum{rowsRead rowsWritten}}}}}","variables":{"acc":"04b1466b2606b678a332fe6f26aa87ec"}}
+          EOF
+          curl -s -X POST https://api.cloudflare.com/client/v4/graphql             -H "Authorization: Bearer ${{ secrets.CLOUDFLARE_API_TOKEN }}" -H "Content-Type: application/json"             --data @q2.json | head -c 900
