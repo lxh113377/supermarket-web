@@ -199,5 +199,10 @@ export const products: SeedProduct[] = [
   //   图上卖点「多种维生素」⇒ 归类比照 p014 水溶c100 / p015 维他命 的维生素面 subcategories ['vitamin']；
   //   image 留空 ⇒ 调用点走 productImageUrl(order) 派生 /images/71.webp，零生产代码改动）
   { name: '脉动', spec: '600ml', price: 3.88, subcategories: ['vitamin'], order: 71 },
+  // 新增商品（2026-11-30，老大提供供货图 + 口头定价 3.5 元；尖叫运动饮料（绿/蓝双瓶 运动盖），
+  //   图上瓶身净含量小字=550ml ⇒ spec 带上；卖点「运动盖更便捷 倒瓶不洒」+ 运动饮料定位 ⇒
+  //   归类比照 p017/p018「瓶装东鹏特饮」「东鹏特饮」（同样 energy+vitamin 双挂）⇒ subcategories ['energy','vitamin']；
+  //   image 留空 ⇒ 调用点走 productImageUrl(order) 派生 /images/72.webp，零生产代码改动）
+  { name: '尖叫', spec: '550ml', price: 3.5, subcategories: ['energy', 'vitamin'], order: 72 },
 ]
 

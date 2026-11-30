@@ -71,3 +71,4 @@ INSERT INTO products (_id, name, spec, price, subcategories, enabled, "order", s
 INSERT INTO products (_id, name, spec, price, subcategories, enabled, "order", specOptions) VALUES ('p069', '康师傅茉莉柚茶', '1L', 3.88, '["tea","sweet"]', 1, 69, '[]');
 INSERT INTO products (_id, name, spec, price, subcategories, enabled, "order", specOptions) VALUES ('p070', '哇哈哈营养快线', '500ml', 3.88, '["sweet"]', 1, 70, '[]');
 INSERT INTO products (_id, name, spec, price, subcategories, enabled, "order", specOptions) VALUES ('p071', '脉动', '600ml', 3.88, '["vitamin"]', 1, 71, '[]');
+INSERT INTO products (_id, name, spec, price, subcategories, enabled, "order", specOptions) VALUES ('p072', '尖叫', '550ml', 3.5, '["energy","vitamin"]', 1, 72, '[]');
