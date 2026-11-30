@@ -297,6 +297,8 @@ export function judge({ files, schemaSql, extraFiles = [] }) {
     'rollback-add-product-moliyoucha.sql': { forward: 'migrate-add-product-moliyoucha.sql', tables: ['products'] },
     'rollback-add-product-wahaha-yingyangkuaixian.sql': { forward: 'migrate-add-product-wahaha-yingyangkuaixian.sql', tables: ['products'] },
     'rollback-add-product-dongmai.sql': { forward: 'migrate-add-product-dongmai.sql', tables: ['products'] },
+    // 2026-11-30 尖叫（order 72）：与上列各条同形 —— 正向 INSERT 一行、回滚按 "order"+name 删该行
+    'rollback-add-product-jianjiao.sql': { forward: 'migrate-add-product-jianjiao.sql', tables: ['products'] },
   }
   const textOf = (name) => [...files, ...(extraFiles || [])].find((f) => f.file === name)?.text
   const seedSql = textOf('seed.sql') || ''
