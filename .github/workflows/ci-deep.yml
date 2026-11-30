@@ -278,8 +278,8 @@ jobs:
             '由 ci-deep.yml 的 receipt-refresh job 在在册 verify 腿全绿后自动创建（取数失败会响亮失败，不会提交）。' \
             'A11/C9 判的是读数龄期；本 PR 只刷新两份带时刻的读数，不让 7 天保险丝把下一个无关提交判红。' \
             '' \
-            "Head branch: `$REFRESH_BRANCH`" \
-            "Commit: `$REFRESHED_SHA`" \
+            "Head branch: $REFRESH_BRANCH" \
+            "Commit: $REFRESHED_SHA" \
             '' \
             '合并前提：本 PR 的 gates/browser-install/e2e/e2e-cloud-stub/visual 五个 required checks 全绿。' \
             '仓库 allow_auto_merge=false，bot 不自行批准；需有写权限的人合并，使读数落到 main 并带上 CI 回执。')
