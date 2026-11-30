@@ -41,8 +41,8 @@
       "source": "scripts/check-memory-volume.mjs（CONTENT_MAX_DEFAULT/SHELL_MAX_DEFAULT 导入 + 当场 stat）；运行时字段一律现算，禁手抄"
     },
     "seedCatalog": {
-      "products": 70,
-      "enabled": 70,
+      "products": 71,
+      "enabled": 71,
       "orders": 0,
       "source": "node:sqlite 内存重放 db/schema.sql + db/seed.sql（本机实测）"
     },
@@ -53,10 +53,10 @@
       "source": "docs/d1-write-quota.json"
     },
     "d1Usage": {
-      "rowsWrittenLastDay": 2,
-      "rowsReadLastDay": 4,
-      "dayUtc": "2026-11-17",
-      "source": "docs/d1-remote-usage.json 的 channels.graphql.byDateUtc 最后一项（当日）；2026-11-17 本机 `check-d1-remote-usage --write`（新 token Account Analytics:Read）刷新后同步"
+      "rowsWrittenLastDay": 1171,
+      "rowsReadLastDay": 75163,
+      "dayUtc": "2026-11-30",
+      "source": "docs/d1-remote-usage.json 的 channels.graphql.byDateUtc 最后一项（当日）；2026-11-30 本机 `check-d1-remote-usage --write`（新 token Account Analytics:Read）刷新后同步"
     },
     "bundleBudget": {
       "firstLoadJsBytes": 97280,

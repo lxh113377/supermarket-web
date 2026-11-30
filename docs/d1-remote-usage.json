@@ -1,14 +1,14 @@
 {
   "schema": "chaoshi-d1-remote-usage-v1",
-  "retrievedAtUtc": "2026-11-17T00:04:09.825Z",
+  "retrievedAtUtc": "2026-11-30T15:49:51.416Z",
   "endpoint": "https://api.cloudflare.com/client/v4/graphql",
   "accountResolvedVia": "env",
   "databaseName": "supermarket",
   "windowUtc": {
-    "today_geq": "2026-11-17T00:00:00Z",
-    "today_lt": "2026-11-18T00:00:00Z",
-    "hist_geq": "2026-11-11T00:00:00Z",
-    "hist_lt": "2026-11-18T00:00:00Z"
+    "today_geq": "2026-11-30T00:00:00Z",
+    "today_lt": "2026-12-01T00:00:00Z",
+    "hist_geq": "2026-11-24T00:00:00Z",
+    "hist_lt": "2026-12-01T00:00:00Z"
   },
   "quota": {
     "rows_written_free_per_day": 100000,
@@ -19,81 +19,76 @@
   "channels": {
     "graphql": {
       "state": "VERIFIED",
-      "retrievedAt": "2026-11-17T00:04:09.830Z",
-      "rowsRead": 4,
-      "rowsWritten": 2,
+      "retrievedAt": "2026-11-30T15:49:51.418Z",
+      "rowsRead": 75163,
+      "rowsWritten": 1171,
       "byDateUtc": [
         [
-          "2026-11-11",
+          "2026-11-24",
           {
-            "rowsRead": 5094,
+            "rowsRead": 10255,
+            "rowsWritten": 1567
+          }
+        ],
+        [
+          "2026-11-25",
+          {
+            "rowsRead": 15418,
+            "rowsWritten": 1482
+          }
+        ],
+        [
+          "2026-11-26",
+          {
+            "rowsRead": 8234,
+            "rowsWritten": 1571
+          }
+        ],
+        [
+          "2026-11-27",
+          {
+            "rowsRead": 5122,
             "rowsWritten": 1446
           }
         ],
         [
-          "2026-11-12",
+          "2026-11-28",
           {
-            "rowsRead": 9275,
-            "rowsWritten": 1456
+            "rowsRead": 6387,
+            "rowsWritten": 1525
           }
         ],
         [
-          "2026-11-13",
+          "2026-11-29",
           {
-            "rowsRead": 6716,
-            "rowsWritten": 1461
+            "rowsRead": 5106,
+            "rowsWritten": 1444
           }
         ],
         [
-          "2026-11-14",
+          "2026-11-30",
           {
-            "rowsRead": 15472,
-            "rowsWritten": 1478
-          }
-        ],
-        [
-          "2026-11-15",
-          {
-            "rowsRead": 9280,
-            "rowsWritten": 1548
-          }
-        ],
-        [
-          "2026-11-16",
-          {
-            "rowsRead": 14560,
-            "rowsWritten": 1483
-          }
-        ],
-        [
-          "2026-11-17",
-          {
-            "rowsRead": 4,
-            "rowsWritten": 2
+            "rowsRead": 75163,
+            "rowsWritten": 1171
           }
         ]
       ],
       "reason": null
     },
     "wrangler": {
-      "state": "VERIFIED",
-      "retrievedAt": "2026-11-17T00:04:11.042Z",
-      "rolling24h": {
-        "rows_read_24h": 11680,
-        "rows_written_24h": 43,
-        "read_queries_24h": 198,
-        "write_queries_24h": 13
-      },
-      "databaseId": "4bfc0283-d307-4285-9f02-dc230cfe4f5c",
-      "reason": null
+      "state": "UNREACHABLE",
+      "retrievedAt": "2026-11-30T15:49:53.459Z",
+      "rolling24h": null,
+      "databaseId": null,
+      "reason": "wrangler d1 info rc=1 "
     }
   },
   "verdict": "OK",
   "legs": {
     "total": 8,
-    "passed": 8,
+    "passed": 7,
     "failed": 0,
-    "skipped": 0
+    "skipped": 1
   },
   "failureIds": []
 }
