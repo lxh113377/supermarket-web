@@ -56,6 +56,42 @@ db.exec(readFileSync(join(root, 'db', 'schema.sql'), 'utf8'))
 db.exec(readFileSync(join(root, 'db', 'seed.sql'), 'utf8'))
 const DB = createMeteredD1(db)
 
+// ── 测试专用夹具（第 95 轮续，必须显式开启）────────────────────────────
+// 一手动因：db/seed.sql 的 promotions 表实测 0 行，而本仓没有 createPromotion 这个
+// action（只有只读的 getPromotions）⇒ 浏览器层造不出促销档位，于是
+// 「满减按折前小计判定」这条不变式在 HTTP 层一直没有对象可测。
+//
+// 边界（三条，缺一条就会污染生产语义）：
+//   ① 只有传 --fixture=<名字> 才注入 —— 默认面一行不加，serve:real 手动起也不会变；
+//   ② 只写进内存库（node:sqlite ':memory:'），绝不碰 db/seed.sql 与任何线上的库；
+//   ③ 名字必须登记在下面的 FIXTURES 表里 —— 传错名字直接 rc=2，不许「悄悄什么都没加」
+//      然后让人以为测过了（那正是本仓反复治的假绿）。
+const FIXTURES = {
+  // 满减档位：满 8 减 5。选 8 是为了让「折前小计 >= 8 但折后 < 起送 6」可构造：
+  // 4 × 2.66 = 10.64 >= 8，折后 5.64 < 6 —— 这正是「按折前判定」与「按折后判定」的分歧点。
+  promotions: () => {
+    const ts = new Date().toISOString()
+    db.prepare(
+      'INSERT INTO promotions (_id, name, threshold, discount, enabled, createdAt, updatedAt) VALUES (?, ?, ?, ?, 1, ?, ?)',
+    ).run('fixture_promo_8_5', '测试夹具：满 8 减 5', 8, 5, ts, ts)
+    console.log('[real-stub] 夹具 promotions 已注入：满 8 减 5（仅内存库）')
+  },
+}
+
+// 两种写法都要认（--fixture names / --fixture=names）：只认其一 = 静默忽略用户参数，
+// 那会让「我传了夹具」与「夹具没生效」长得一模一样 —— 本仓在 --limit 上踩过这个坑。
+const fixtureArg = argv.find((a) => a.startsWith('--fixture='))
+const fixtureName = fixtureArg ? fixtureArg.slice('--fixture='.length) : arg('fixture', '')
+if (fixtureName) {
+  const apply = FIXTURES[fixtureName]
+  if (!apply) {
+    console.error('[real-stub] 环境不满足：没有名为 ' + JSON.stringify(fixtureName) + ' 的夹具（在册：' + Object.keys(FIXTURES).join(', ') + '）')
+    console.error('  ⇒ 传错夹具名不许「悄悄什么都没加」然后让人以为测过了，fail-closed 退出（rc=2）')
+    process.exit(2)
+  }
+  apply()
+}
+
 // 密钥只从进程环境取，不读 .dev.vars（避免把本机私钥面引入浏览器验收链）。
 // 缺省用一个只在本机存在的假密钥：本件是验收桩，不该也不需要拿生产密钥跑。
 const ADMIN_KEY = process.env.REAL_STUB_ADMIN_KEY || 'local-real-stub-key'

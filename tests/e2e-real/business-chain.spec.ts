@@ -101,7 +101,7 @@ test.describe('金额不变式（服务端重算，不信客户端）', () => {
     expect((after.data || []).length, '被拒的单居然落库了').toBe(n0)
   })
 
-  test('无促销档时折扣必须为 0（不是"安静地打折"）', async ({ page }) => {
+  test('无促销档时折扣必须为 0（不是"安静地打折"）—— 默认面无夹具，此用例守默认态', async ({ page }) => {
     const token = await ensureLogin(page)
     const promos = await call(page, '/web', { action: 'getPromotions', adminKey: token, payload: {} })
     expect(promos.code).toBe(0)
@@ -119,6 +119,33 @@ test.describe('金额不变式（服务端重算，不信客户端）', () => {
     expect(Number(r.data.totalAmount)).toBeCloseTo(3.66 * 2, 2)
   })
 })
+test.describe('满减档位（夹具面：--fixture=promotions）', () => {
+  /**
+   * 这条是该夹具存在的**唯一理由**：验证满减阈值按【折前小计】判定，而不是折后。
+   *
+   * 构造刻意踩在分歧点上：档位「满 8 减 5」+ 起送 6.00。
+   *   4 × 2.66 = 10.64（折前 >= 8 ⇒ 满足满减）
+   *   10.64 − 5 = 5.64（折后 < 6.00 ⇒ 若按折后判起送，这单会被拒）
+   * 所以：收单 ⇒ 按折前判定；拒单 ⇒ 按折后判定。两种实现只有一种能过。
+   */
+  test('折前小计达阈值、折后低于起送额 ⇒ 必须收单（按折前判定）', async ({ page }) => {
+    const token = await ensureLogin(page)
+    const promos = await call(page, '/web', { action: 'getPromotions', adminKey: token, payload: {} })
+    expect(promos.code).toBe(0)
+    const tier = (promos.data || []).find((p) => p.enabled && p.threshold === 8)
+    expect(tier, '本用例依赖 --fixture=promotions 注入的「满 8 减 5」档；没有它这份 spec 就跑错了面').toBeTruthy()
+
+    const r = await call(page, '/pub', {
+      action: 'createOrder',
+      payload: { roomNumber: 'R-PROMO-1', items: [{ productId: 'p001', quantity: 4 }], wechat: 'tester' },
+    })
+    // 折前 10.64 >= 8、折后 5.64 < 6 —— 收单即证明按折前判
+    expect(r.code, '折前已过起送额却被拒 ⇒ 起送判定用了折后金额（' + (r.errorCode || r.message) + '）').toBe(0)
+    expect(Number(r.data.discountAmount), '满减没生效').toBe(5)
+    expect(Number(r.data.totalAmount)).toBeCloseTo(10.64 - 5, 2)
+  })
+})
+
 test.describe('库存不变式（守卫式扣减 + 流水可追溯）', () => {
   test('不限售商品不能直接调库存（stock=-1 没有账面）', async ({ page }) => {
     const token = await ensureLogin(page)

@@ -78,7 +78,6 @@
 | check-pr-has-tests.mjs | 要 `gh pr list`（网络+鉴权），且它是**看守型**：按头注设计永远 exit 0（骨架里实测 rc=0、1s，无开放 PR 时打"这不是通过，是空集"）⇒ 探针的 rc≠0 断言对它天然不成立。每轮 push main 时在 `dispatch.yml:44` 以真命令跑过（不在 PR job 里，本轮更正此行的旧说法） |
 | gen-api-doc.mjs | 每次运行**改写** `docs/API.md`（=受版本控制的产物），spawn 会弄脏工作树；漂移已由 `verify:contract` 双向对账兜住。本轮补 `requireJson`+结构校验：缺契约从裸栈 `node:fs:441` 改为 rc=2，实测骨架里不留 `docs/`。同族的 `api-response-contract.mjs --write` 也会改写基准，故只挂 `--write` 别名进登记面，其读侧（`verify:response`）已在 PROBED 里真跑 |
 | local-api-stub.mjs | 常驻 HTTP 服务：本轮在骨架里实测**真监听 :5182，`timeout 30` 才杀掉（rc=124）**。它由 `test:stub` 的 Playwright 链以真进程拉起（e2e 覆盖入口） |
-| local-real-backend.mjs | 常驻 HTTP 服务（真后端 + 内存 D1）：正常路径也是 `listen` 不返回，与上面同一类。它由 `test:real` 的 Playwright 链以真进程拉起（e2e 覆盖入口）。**缺输入面的实测回执**（@2026-12-02 骨架目录）：`requireInputs` 在首次 `listen`/建库之前 bail ⇒ **rc=2 / 0.22s**，首行是 `[local-real-backend] 环境不满足：取不到 …` 而不是 `node:internal/modules/esm/resolve` 裸栈 |
 | migrate.mjs | 会 `d1 execute --remote` **写线上库**（迁移/基线），夹具侧绝不能碰真库；骨架里实测 rc=1（"未找到本地 wrangler…先 npm ci"）；迁移正确性由 `verify:migrate-replay` 在一次性内存 SQLite 里重放同一套迁移 |
 | purge-security-events.mjs | 破坏性运维命令（`DELETE FROM security_events … --remote`）。**本轮实测**：修前它在无 tty 下 1s 内直接进入远端 DELETE；现按 `migrate.confirmRemote` 口径要求显式 `--yes`，无授权时 rc=2 ⇒ 用法改成 `npm run maintain:purge-events -- --yes` |
 | smoke-deploy.mjs | 打线上端点（实测 2s，首行 `PASS 静态站 https://supermarket-web.pages.dev/`），部署后才有效，由 `npm run smoke` 在部署后跑。注意：CI 的部署后冒烟是 `ci.yml` 里**内联 curl**（`_health` + `getPublicCategories`），与本脚本不是同一份实现 ⇒ 两处判定会漂移，已记入本轮改进清单 |
@@ -143,7 +142,7 @@ G11 认的是"已证明停在门口"这个整词，不是子串 —— 否则 �
 | ci-status.mjs | gh-cli, network-fetch | ❌ 未停在门口：实测 9s 真打 api.github.com（第六十七轮起**先 gh 后 curl**；gh 腿自带鉴权，curl 腿的 token 走 `--config -` 从 stdin 读、不进 argv） |
 | gen-api-doc.mjs | writes-artifacts | ✅ 已证明停在门口：rc=2 / 0s（`requireJson` 拦在渲染之前），实测骨架里不产出 `docs/` ⇒ 不弄脏工作树，回到分母 |
 | local-api-stub.mjs | http-server | ❌ 未停在门口：实测真监听 `:5182`，要 `timeout 30` 才终止（rc=124）⇒ spawn 必挂 |
-| local-real-backend.mjs | http-server | ✅ 已证明停在门口：**本轮骨架实测 rc=2 / 0.22s** —— `requireInputs` 在首次建库与 `listen` 之前 bail（缺 `db/schema.sql` / `db/seed.sql` / `functions/lib/backend.js` 任一即停），首行是 `[local-real-backend] 环境不满足：取不到 …` 而不是 `node:internal/modules/esm/resolve` 裸栈。真跑面由 `test:real` 的 Playwright 链覆盖 |
+| local-real-backend.mjs | http-server | ✅ 已证明停在门口：**本轮骨架实测 rc=2 / 0.22s** —— `requireInputs` 在首次建库与 `listen` 之前 bail（缺 `db/schema.sql` / `db/seed.sql` / `functions/lib/backend.js` 任一即停），首行是 `[local-real-backend] 环境不满足：取不到 …` 而不是 `node:internal/modules/esm/resolve` 裸栈。真跑面由 `test:real` 的 Playwright 链覆盖；**缺输入面已由 `tests/localRealFixtures.test.js` 三条子进程夹具覆盖**（传错夹具名 rc=2 / 两种参数写法都认 / 不写 seed.sql）⇒ 该入口已从缺口表移出 |
 | migrate.mjs | wrangler | ✅ 已证明停在门口：rc=1 / 0s（"未找到本地 wrangler…先 npm ci"），`d1 execute --remote` 在其后 ⇒ 回到分母 |
 | purge-security-events.mjs | sql-delete, wrangler | ✅ 已证明停在门口：无 `--yes` 时 rc=2 / 0s 直接 bail —— 修前实测 1s 内就把 DELETE 打到远端 D1（删审计日志）⇒ 回到分母 |
 | smoke-deploy.mjs | network-fetch | ❌ 未停在门口：实测 2s 先打线上（首行 `PASS 静态站 …`）再失败 |

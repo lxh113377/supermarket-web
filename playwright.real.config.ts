@@ -38,7 +38,10 @@ export default defineConfig({
     // 必须在上构建时注入 —— 否则构建出的是演示模式，整个文件扫的都是本地假数据（假绿）。
     // 环境变量由本进程注入（webServer.command 继承 process.env）：vite 构建时把它们烤进产物。
     // 没有 cross-env 依赖，也不用新增 env 文件（那个路径被安全网判敏感，见 vite.config.real.js 注释）。
-    command: `npx vite build --config vite.config.real.js --outDir dist-real --emptyOutDir && node scripts/local-real-backend.mjs --dir dist-real --port ${PORT}`,
+    // --fixture=promotions：db/seed.sql 的 promotions 表实测 0 行，而本仓没有 createPromotion
+    // 这个 action（只有只读的 getPromotions）⇒ 不加夹具的话「按折前小计判定」在 HTTP 层没有对象。
+    // 夹具只写内存库，不碰任何盘上的种子（边界见 local-real-backend.mjs 的 FIXTURES 注释）。
+    command: `npx vite build --config vite.config.real.js --outDir dist-real --emptyOutDir && node scripts/local-real-backend.mjs --dir dist-real --port ${PORT} --fixture=promotions`,
     env: { VITE_CB_API_BASE: '/web', VITE_CB_PUBLIC_API_BASE: '/pub' },
     url: BASE,
     reuseExistingServer: false,
