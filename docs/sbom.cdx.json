@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:2b808888-1199-428e-9e00-5402c0d5fccb",
+  "serialNumber": "urn:uuid:2b706720-3d6c-4b35-8fb8-1c1e9ecdd2a7",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-20T23:22:20.705Z",
+    "timestamp": "2026-12-01T14:54:26.084Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -7392,19 +7392,19 @@
       ]
     },
     {
-      "bom-ref": "react-router@7.18.4",
+      "bom-ref": "react-router@7.18.7",
       "type": "library",
       "name": "react-router",
-      "version": "7.18.4",
+      "version": "7.18.7",
       "scope": "required",
       "author": "Remix Software <hello@remix.run>",
       "description": "Declarative routing for React",
-      "purl": "pkg:npm/react-router@7.18.4",
+      "purl": "pkg:npm/react-router@7.18.7",
       "properties": [],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/react-router/-/react-router-7.18.4.tgz"
+          "url": "https://registry.npmjs.org/react-router/-/react-router-7.18.7.tgz"
         },
         {
           "type": "vcs",
@@ -7414,7 +7414,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "3d43d070c84c19102c94b72fb653f3fe49b304458f84b7602c5acbee92cd7a904be9d5f49568f8583d9c518560602b93de3c6f82160583cd5c0d38f8e0385eb5"
+          "content": "9d797aef6145a1bca6558fd8c1ba340e795757ff955ce079a4eb2509eb95aa87a0c302fbb1abb6c8049dc86a161ef3d1c40a2a501ac08856517658b89d3ed6a3"
         }
       ],
       "licenses": [
@@ -7426,19 +7426,19 @@
       ]
     },
     {
-      "bom-ref": "react-router-dom@7.18.4",
+      "bom-ref": "react-router-dom@7.18.7",
       "type": "library",
       "name": "react-router-dom",
-      "version": "7.18.4",
+      "version": "7.18.7",
       "scope": "required",
       "author": "Remix Software <hello@remix.run>",
       "description": "Declarative routing for React web applications",
-      "purl": "pkg:npm/react-router-dom@7.18.4",
+      "purl": "pkg:npm/react-router-dom@7.18.7",
       "properties": [],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/react-router-dom/-/react-router-dom-7.18.4.tgz"
+          "url": "https://registry.npmjs.org/react-router-dom/-/react-router-dom-7.18.7.tgz"
         },
         {
           "type": "vcs",
@@ -7448,7 +7448,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "cab7e62472290c6eed682a6a2a34f51b907aab73b62be44df3f7e035fd254e30b088f6d0d1e8babd75fd663411fbb95df13afb679c66c8c9d9f1826ba6159053"
+          "content": "101581295d538ef49c79b008be2768c0dd017e1f4183ba79e080c1455264157cf4c0129305b94334bc54bc27b0c7f19dcd3882ed5595fcc3a35aab0b58433280"
         }
       ],
       "licenses": [
@@ -7917,19 +7917,19 @@
       ]
     },
     {
-      "bom-ref": "set-cookie-parser@2.7.2",
+      "bom-ref": "set-cookie-parser@2.7.3",
       "type": "library",
       "name": "set-cookie-parser",
-      "version": "2.7.2",
+      "version": "2.7.3",
       "scope": "required",
       "author": "Nathan Friedly",
       "description": "Parses set-cookie headers into objects",
-      "purl": "pkg:npm/set-cookie-parser@2.7.2",
+      "purl": "pkg:npm/set-cookie-parser@2.7.3",
       "properties": [],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/set-cookie-parser/-/set-cookie-parser-2.7.2.tgz"
+          "url": "https://registry.npmjs.org/set-cookie-parser/-/set-cookie-parser-2.7.3.tgz"
         },
         {
           "type": "website",
@@ -7939,7 +7939,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "a1e33596953f52f853c70fa0ddc21fc571f225173fba275ddf22b53f6e368331ddb34b9d401633b37cbc8f8802096f9927b69dd3272d95df1160ef9b76eae5bf"
+          "content": "8ab647b53aaeacb9dae7b2901bfb3e7f33b0bff27a5d21f872cf0cfefb2b637b82690dd2ebe40982e007d1674de3b497964f36be8319e276963107fc7dd12822"
         }
       ],
       "licenses": [
@@ -9867,7 +9867,7 @@
         "lenis@1.3.26",
         "react@19.3.0",
         "react-dom@19.3.0",
-        "react-router-dom@7.18.4",
+        "react-router-dom@7.18.7",
         "three@0.186.1",
         "@babel/parser@7.29.9",
         "@playwright/test@1.63.0",
@@ -10906,20 +10906,21 @@
       "dependsOn": []
     },
     {
-      "ref": "react-router@7.18.4",
+      "ref": "react-router@7.18.7",
       "dependsOn": [
         "react@19.3.0",
+        "@types/react@19.3.0",
         "react-dom@19.3.0",
         "cookie@1.1.1",
-        "set-cookie-parser@2.7.2"
+        "set-cookie-parser@2.7.3"
       ]
     },
     {
-      "ref": "react-router-dom@7.18.4",
+      "ref": "react-router-dom@7.18.7",
       "dependsOn": [
         "react@19.3.0",
         "react-dom@19.3.0",
-        "react-router@7.18.4"
+        "react-router@7.18.7"
       ]
     },
     {
@@ -10984,7 +10985,7 @@
       "dependsOn": []
     },
     {
-      "ref": "set-cookie-parser@2.7.2",
+      "ref": "set-cookie-parser@2.7.3",
       "dependsOn": []
     },
     {
