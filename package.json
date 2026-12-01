@@ -18,6 +18,7 @@
     "test:e2e": "playwright test",
     "test:visual": "playwright test --config playwright.visual.config.ts",
     "test:stub": "playwright test --config playwright.stub.config.ts",
+    "test:real": "playwright test --config playwright.real.config.ts",
     "smoke": "node scripts/smoke-deploy.mjs",
     "verify:parity": "node scripts/verify-release-parity.mjs",
     "verify:print": "node scripts/print-parity.mjs",

@@ -1,0 +1,111 @@
+#!/usr/bin/env node
+/**
+ * 本地**真后端**验收桩（第 95 轮）：把 functions/lib/backend.js 用 node:sqlite 模拟 D1 跑起来，
+ * 在 127.0.0.1 上提供真实的 /web /pub，供浏览器端到端验证。
+ *
+ * 为什么另起一件，而不是改 scripts/local-api-stub.mjs：
+ *   那件的 dispatch() 是**手写假响应** —— login 回什么、verifyKey 回什么，全靠人抄契约。
+ *   第 95 轮把 login 改成签发短时令牌后它当场脱钩（e2e-cloud-stub 唯一红就出在这）。
+ *   手抄的桩永远追不上契约；真后端不会脱钩 —— 它的响应形状就是契约本身。
+ * 因此本件不复制任何 action 的返回体，只做三件事：① 建内存库 ② 把 HTTP 请求译成
+ *   handleAdmin/handlePublic 调用 ③ 静态伺服构建产物。
+ *
+ * 与生产的三处刻意不同（写在这里以免被当成等价于线上）：
+ *   ① D1 = node:sqlite 内存库（SQL 语法一致，但无网络与配额）；
+ *   ② RATE_KV 不绑定 ⇒ 限流自动回退 D1 rate_limits 表（生产走 KV 快路径）；
+ *   ③ 无 Cloudflare 边缘（无真实 CF-Connecting-IP、无缓存头处理）。
+ * 这三条都不影响本轮要验的东西：令牌签发 → 存储 → 续登 → 调管理接口这条链。
+ *
+ *   node scripts/local-real-backend.mjs --dir dist-real --port 5183
+ */
+import { createServer } from 'node:http'
+import { readFile, stat } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
+import { dirname, extname, join, normalize, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { DatabaseSync } from 'node:sqlite'
+import { createMeteredD1 } from './lib/metered-d1.mjs'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const argv = process.argv.slice(2)
+const arg = (name, dflt) => {
+  const i = argv.indexOf('--' + name)
+  return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt
+}
+const dir = resolve(root, arg('dir', 'dist-real'))
+const port = Number(arg('port', 5183))
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8' }
+
+// 真库：schema + seed 都在盘上，不手写任何夹具数据
+const db = new DatabaseSync(':memory:')
+db.exec(readFileSync(join(root, 'db', 'schema.sql'), 'utf8'))
+db.exec(readFileSync(join(root, 'db', 'seed.sql'), 'utf8'))
+const DB = createMeteredD1(db)
+
+// 密钥只从进程环境取，不读 .dev.vars（避免把本机私钥面引入浏览器验收链）。
+// 缺省用一个只在本机存在的假密钥：本件是验收桩，不该也不需要拿生产密钥跑。
+const ADMIN_KEY = process.env.REAL_STUB_ADMIN_KEY || 'local-real-stub-key'
+const READONLY_KEY = process.env.REAL_STUB_READONLY_KEY || ''
+const env = { DB, ADMIN_KEY, ADMIN_READONLY_KEY: READONLY_KEY || undefined }
+
+const backend = await import('../functions/lib/backend.js')
+
+/** 造一个最小的 Request：backend 只用到 headers.get。 */
+function makeRequest(req) {
+  const headers = new Headers()
+  for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v)
+  // 本机没有边缘层：显式给一个稳定 IP，否则 rate:login 桶全落 'unknown'（同一桶串行化全部用例）
+  if (!headers.has('cf-connecting-ip')) headers.set('cf-connecting-ip', '127.0.0.1')
+  return new Request('http://127.0.0.1' + req.url, { method: req.method, headers })
+}
+
+const server = createServer(async (req, res) => {
+  const url = (req.url || '/').split('?')[0]
+  if (req.method === 'POST' && (url === '/web' || url === '/pub')) {
+    const chunks = []
+    for await (const c of req) chunks.push(c)
+    const body = Buffer.concat(chunks).toString('utf8')
+    let parsed = {}
+    try { parsed = JSON.parse(body || '{}') } catch { /* 交给后端判非法请求 */ }
+    const { action, adminKey, payload } = parsed
+    const request = makeRequest(req)
+    let result
+    try {
+      result = url === '/web'
+        ? await backend.handleAdmin(env, action, adminKey, payload || {}, request)
+        : await backend.handlePublic(env, action, payload || {}, request)
+    } catch (e) {
+      // 后端抛裸异常 = 真缺陷，要让它显形（200 + code -1 会把崩栈洗成业务失败）
+      console.error('[real-stub] 后端抛异常', action, e)
+      res.writeHead(500, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ code: -1, message: String((e && e.message) || e) }))
+      return
+    }
+    const out = JSON.stringify(result)
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' })
+    res.end(out)
+    // 只印 action 与结果码，不印凭证（令牌与密钥都不得进日志）
+    console.log('[real-stub] ' + url + ' ' + action + ' -> code=' + (result && result.code) + ' ' + out.length + 'B')
+    return
+  }
+  const rel = normalize(url === '/' ? '/index.html' : url).replace(/^(\.\.[/\\])+/, '')
+  const file = join(dir, rel)
+  try {
+    const info = await stat(file)
+    if (info.isDirectory()) throw new Error('dir')
+    res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' })
+    res.end(await readFile(file))
+  } catch {
+    try {
+      res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-store' })
+      res.end(await readFile(join(dir, 'index.html')))
+    } catch {
+      res.writeHead(404).end('not found')
+    }
+  }
+})
+
+server.listen(port, '127.0.0.1', () => {
+  console.log('[real-stub] http://127.0.0.1:' + port + '  目录=' + dir + '  （/web /pub 走真后端 + 内存 D1）')
+})

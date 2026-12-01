@@ -414,6 +414,24 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
+      # 第 95 轮：真后端层（真 backend.js + 内存 D1 + 真生产构建）。
+      # 为什么必须与上面那层并存、而不是替代它：
+      #   stub 层的 login 响应是**手写**的 —— 第 95 轮把 login 改成签发短时令牌后它当场脱钩，
+      #   而当轮唯一红就出在这（桩没跟上契约，不是产品缺陷）。手抄的桩永远追得上慢半拍。
+      #   这一层不抄任何 action 的返回体，它跑的就是 functions/lib/backend.js 本体。
+      # 它验的是 stub 层结构上验不了的东西：浏览器里**令牌真的落盘、密钥原文真的没落盘**。
+      - name: Run real-backend e2e (session token chain)
+        run: npm run test:real
+
+      - name: Upload playwright real report (on failure)
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: playwright-real-report
+          path: playwright-report-real
+          if-no-files-found: ignore
+          retention-days: 3
+
   # 第八轮 M4：视觉/可访问性层（16 条：AA 对比度、键盘焦点环、CLS 友好固有尺寸、
   # 1440/768/390 三档无横向溢出、图区底板一致性）此前只在本地跑，改样式没有任何机器拦。
   # 跑生产构建（dev 下 CSP 会拦 vite 注入的 <style>，几何判据结构上不可能通过），
