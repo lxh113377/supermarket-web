@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:2b706720-3d6c-4b35-8fb8-1c1e9ecdd2a7",
+  "serialNumber": "urn:uuid:b60f0e51-c725-4283-9f00-dca13ab3ddc0",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-01T14:54:26.084Z",
+    "timestamp": "2026-12-01T15:22:08.429Z",
     "lifecycles": [
       {
         "phase": "build"
@@ -4205,18 +4205,18 @@
       ]
     },
     {
-      "bom-ref": "echarts@5.6.0",
+      "bom-ref": "echarts@6.1.0",
       "type": "library",
       "name": "echarts",
-      "version": "5.6.0",
+      "version": "6.1.0",
       "scope": "required",
       "description": "Apache ECharts is a powerful, interactive charting and data visualization library for browser",
-      "purl": "pkg:npm/echarts@5.6.0",
+      "purl": "pkg:npm/echarts@6.1.0",
       "properties": [],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmmirror.com/echarts/-/echarts-5.6.0.tgz"
+          "url": "https://registry.npmjs.org/echarts/-/echarts-6.1.0.tgz"
         },
         {
           "type": "vcs",
@@ -4234,7 +4234,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "a136d54ec5df2ae121c5fb47a8be71a6b80ba1cd24eee49c030b6bc8281617a84f6052d1c0e50788598718204a3f934f14d903568a4e89ec94a98187f056b790"
+          "content": "ab4c9a14f8200bd15476c587e1b95abd15859b176b22875b92828d02326e74023a080f6034fc47b55d917193447a9655964e32bc16243a46e4e87215a48c8764"
         }
       ],
       "licenses": [
@@ -8934,7 +8934,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmmirror.com/tslib/-/tslib-2.3.0.tgz"
+          "url": "https://registry.npmjs.org/tslib/-/tslib-2.3.0.tgz"
         },
         {
           "type": "vcs",
@@ -9783,18 +9783,18 @@
       ]
     },
     {
-      "bom-ref": "zrender@5.6.1",
+      "bom-ref": "zrender@6.1.0",
       "type": "library",
       "name": "zrender",
-      "version": "5.6.1",
+      "version": "6.1.0",
       "scope": "required",
       "description": "A lightweight graphic library providing 2d draw for Apache ECharts",
-      "purl": "pkg:npm/zrender@5.6.1",
+      "purl": "pkg:npm/zrender@6.1.0",
       "properties": [],
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmmirror.com/zrender/-/zrender-5.6.1.tgz"
+          "url": "https://registry.npmjs.org/zrender/-/zrender-6.1.0.tgz"
         },
         {
           "type": "vcs",
@@ -9804,7 +9804,7 @@
       "hashes": [
         {
           "alg": "SHA-512",
-          "content": "3855e40c929cae5c79b2ed976f326f8ffdf84379ba3efc8266454f1c6629702279d9e93853fca66727ee5759ca136dc0c81279d44ffa62bd26859ef11933b86a"
+          "content": "a0418c0c1ea938fd92e8ec114783dd56feb5d33ae39c0dc187e267486d767d826504a8ed340a046f97d252808e3883651fde88d9f537f3f03652944ab3aef161"
         }
       ],
       "licenses": [
@@ -9863,7 +9863,7 @@
       "ref": "supermarket-web@1.0.0",
       "dependsOn": [
         "@react-three/fiber@9.8.1",
-        "echarts@5.6.0",
+        "echarts@6.1.0",
         "lenis@1.3.26",
         "react@19.3.0",
         "react-dom@19.3.0",
@@ -10479,10 +10479,10 @@
       "dependsOn": []
     },
     {
-      "ref": "echarts@5.6.0",
+      "ref": "echarts@6.1.0",
       "dependsOn": [
         "tslib@2.3.0",
-        "zrender@5.6.1"
+        "zrender@6.1.0"
       ]
     },
     {
@@ -11276,7 +11276,7 @@
       ]
     },
     {
-      "ref": "zrender@5.6.1",
+      "ref": "zrender@6.1.0",
       "dependsOn": [
         "tslib@2.3.0"
       ]
