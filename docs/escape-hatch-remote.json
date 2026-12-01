@@ -1940,7 +1940,11 @@
       "sideRed": [
         "Uptime"
       ],
-      "detail": "#136 head=4960a8d branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）｜旁证（非判决面）：Uptime 红 1 条 —— 与「CI 有没有绿」无关，不计入判决"
+      "detail": "#136 head=4960a8d branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）｜旁证（非判决面）：Uptime 红 1 条 —— 与「CI 有没有绿」无关，不计入判决",
+      "disposition": {
+        "why": "CI 判决面红 1 条 = deploy job，日志原文 Authentication error [code: 10000] / Failed to automatically retrieve account IDs ⇒ 仓库 CLOUDFLARE_API_TOKEN 缺 Account→Cloudflare Pages:Edit（A4 外部凭据）。同 commit 的 gates/browser-install/e2e/e2e-cloud-stub/visual 全 success；旁证里的 Uptime 红与本判决面无关（CampusPrint 实例离线，已登记 U-94-2）。凭据缺口登记 memory/upgrade_suggestions.part94.md 的 U-94-1。",
+        "until": "2026-12-08"
+      }
     },
     {
       "id": "R#137",
