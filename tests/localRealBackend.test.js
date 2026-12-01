@@ -6,8 +6,8 @@
 //   ① 建库缺 schema/seed ⇒ 起不来（不是空库开跑）；
 //   ② 后端抛裸异常 ⇒ HTTP 500（不是 200 洗成业务失败）；
 //   ③ 日志里不得出现凭证（令牌/密钥）—— 验收桩的日志会进 CI 输出。
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { spawn, spawnSync } from 'node:child_process'
+import { describe, it, expect } from 'vitest'
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
