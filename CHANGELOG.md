@@ -1,5 +1,10 @@
 ## [未发布]
 
+- **依赖面清零：react-router 与 echarts 两条 advisory（第 94 轮）**：CI gates 的 Dependency audit 腿在 a4c54e8 判红 —— 本机复现 `react-router 7.0.0–7.18.4` 两条 high（GHSA-2rq8-3rm6-2w8f / GHSA-qhgm-jj2j-75wj）。处置 = 升 `react-router-dom` 7.18.4 → **7.18.7**（同 minor 线，无 API 变更）。
+  随后把剩下那条 `echarts <6.1.0` 的 **moderate**（GHSA-fgmj-fm8m-jvvx，ECharts XSS）也清零：升 **6.1.0**。兼容性有据：本仓只走 `echarts/lib/chart|component|renderer` 深路径按需注册，不用 barrel、不碰 6.0 重命名面 ⇒ 双 tsc 0 错、图表 6 文件 55 用例全绿、全量 vitest 153 文件全绿、`npm run audit:deps` **found 0 vulnerabilities**。
+  **代价是同机同树 A/B 实测的**：v5 构建 72 件 / 392,410B gz，v6 构建 75 件 / 410,984B gz ⇒ 净增 **18,574B gz（+4.7%）**、多 3 个 chunk（echarts 6 把 v5 并进 axisHelper 的几段拆成独立家族）。CI 因此红在分项预算腿；处置是按 `docs/item-budgets.json` 名册既有规则（实测 ×1.10 上取整到 100B）补登记 6 个新家族并机械重推导已登记项，**规则一字未改、noBudgetMax 仍 38**，未登记件 41→35；`facts.itemBudgets.registered` 同步 35→41（F2 口径：改册不是改判据）。
+  回滚 = `npm i react-router-dom@7.18.4 echarts@^5.6.0` + 重跑名册重推导与 SBOM。
+
 - **周备份链六周红治愈（第 47 轮）**：`D1 Local Backup Weekly`（`d1-local-backup.yml`）自 2026-10-26 上链起**六次 scheduled run 全红**，每次日志同一句 `[d1-local-backup] BACKUP_PASSPHRASE 不在 <repo>/.dev.vars（读到 空/不存在）⇒ 拒明文落盘`。两处真因都在取数面：
   ① **口令只认磁盘**：workflow 把 secret 注入成**环境变量** `BACKUP_PASSPHRASE`（与 `d1-backup.yml` 同名同守卫），脚本却只 `readFileSync('.dev.vars')` ⇒ CI 里永远读不到。修法取同链 `backup-print-data.mjs` 的既有口径「进程环境优先，其次 .dev.vars」；两处都无时仍 rc=2 停门口（fail-closed 未丢）。
   ② **导出口只有 wrangler OAuth**：CI 无 OAuth，官方 CLI `d1 export --remote` 必失败。修法 = 给到 `CLOUDFLARE_API_TOKEN`+`CLOUDFLARE_ACCOUNT_ID`+`D1_DATABASE_ID` 时改走既有 REST 导出器 `backup-d1-rest.mjs`（只带 D1:Read 就能导）；两条通道**不自动回退**。
