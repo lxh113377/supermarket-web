@@ -35,15 +35,30 @@ jobs:
 
       - run: npm ci
 
-      # 口令只从 secret 读；缺它 ⇒ 响亮失败（与 backup-crypto 的 fail-closed 同口径）
+      # 口令与导出凭据一一对应：本 workflow 走与 d1-backup.yml **同一套** 仓库 secret。
+      # 2026-12-01 修（第四十七轮，一手实测）：本步原先只注 BACKUP_PASSPHRASE，脚本又只读 .dev.vars，
+      #   于是自 2026-10-26 上链起六次 scheduled run 全红在同一句「BACKUP_PASSPHRASE 不在 <repo>/.dev.vars」。
+      #   现在脚本按「进程环境优先，其次 .dev.vars」取口令（与 backup-print-data.mjs 同源），
+      #   并在给到 REST 三件套时改走 backup-d1-rest.mjs（CI 无 wrangler OAuth，官方 CLI 导出必失败）。
       - name: Run local backup chain (export + encrypt + verify)
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_D1_BACKUP_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 04b1466b2606b678a332fe6f26aa87ec
+          D1_DATABASE_ID: 4bfc0283-d307-4285-9f02-dc230cfe4f5c
         run: |
+          set -euo pipefail
           if [ -z "$BACKUP_PASSPHRASE" ]; then
             echo "::error::BACKUP_PASSPHRASE secret 未配 ⇒ 拒明文落盘（fail-closed）。配法：仓库 Settings → Secrets → Actions → New repository secret"
             exit 2
           fi
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::CF_D1_BACKUP_TOKEN secret 未配 ⇒ CI 侧没有导出通道（无 wrangler OAuth）。与 d1-backup.yml 同一枚 token，配上即通"
+            exit 2
+          fi
+          # 先跑 --preflight：只验口令与通道选择，不吃网络、不吃配额。口径不对当场红在门口，
+          # 而不是拖到导出中途才长成"导出坏了"（六周红就是这么被误读成设计如此的）。
+          node scripts/d1-local-backup.mjs --preflight --dir "${RUNNER_TEMP}/d1-backup"
           node scripts/d1-local-backup.mjs --dir "${RUNNER_TEMP}/d1-backup"
 
       # 加密容器进 artifact（与 d1-backup.yml 的 encrypted 模式同纪律：public 仓只放密文）

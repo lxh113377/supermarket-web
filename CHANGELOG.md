@@ -1,5 +1,13 @@
 ## [未发布]
 
+- **周备份链六周红治愈（第 47 轮）**：`D1 Local Backup Weekly`（`d1-local-backup.yml`）自 2026-10-26 上链起**六次 scheduled run 全红**，每次日志同一句 `[d1-local-backup] BACKUP_PASSPHRASE 不在 <repo>/.dev.vars（读到 空/不存在）⇒ 拒明文落盘`。两处真因都在取数面：
+  ① **口令只认磁盘**：workflow 把 secret 注入成**环境变量** `BACKUP_PASSPHRASE`（与 `d1-backup.yml` 同名同守卫），脚本却只 `readFileSync('.dev.vars')` ⇒ CI 里永远读不到。修法取同链 `backup-print-data.mjs` 的既有口径「进程环境优先，其次 .dev.vars」；两处都无时仍 rc=2 停门口（fail-closed 未丢）。
+  ② **导出口只有 wrangler OAuth**：CI 无 OAuth，官方 CLI `d1 export --remote` 必失败。修法 = 给到 `CLOUDFLARE_API_TOKEN`+`CLOUDFLARE_ACCOUNT_ID`+`D1_DATABASE_ID` 时改走既有 REST 导出器 `backup-d1-rest.mjs`（只带 D1:Read 就能导）；两条通道**不自动回退**。
+  workflow 侧补上同一枚 `CF_D1_BACKUP_TOKEN` 与库 id，真导出前先跑 `--preflight`（只验口令与通道，不吃网络/配额）。
+  判据：新增 `tests/d1LocalBackup.test.js` 三条子进程夹具（两处皆无仍 rc=2 / 只给 env 即过门 / 口令不落日志），该入口移出 `docs/cli-entrypoints.md` 已知缺口表 ⇒ `verify:entrypoints` 14/14。同笔修复该文档一处**被写坏的表格行**（`print-tunnel.mjs` 行被从前端截断、后半段错拼进 d1-local 行；已从 `bbfd917^` 取回原文逐字复原）。同期把 `docs/cron-health.json` 刷新到当日读数并为三条红补具名根因与限期（`check-cron-health` 9/9 GREEN）。
+  回滚 = 还原 `scripts/d1-local-backup.mjs` 到只读 `.dev.vars`、删 `tests/d1LocalBackup.test.js`、workflow 去掉三个 env。
+
+
 - **首屏壳落地 + 一处测量口径纠错（第 93 轮第二笔）**：上一笔记的「首屏静态壳已试并回滚、FCP 无收益」是**错的**，根因在取数器：`_r93-perf/ab.mjs` 取 `performance.getEntriesByType('paint')` 的**第一条**当 FCP —— 那是 first-paint，不是 first-contentful-paint。壳改的正是「何时有内容」，在错口径下永远是 0 差异。修正后六轮交替配对 A/B：**FCP 1948→516ms（−1432ms）**、LCP 1948→1948（噪声内）、传输 +2KB。
   落地：`scripts/inline-critical-css.mjs` 构建期注入纯 HTML+CSS 壳（零 JS、零新请求；样式块单独算 sha256 补进 CSP），`src/main.tsx` 在 `createRoot` 前摘除（createRoot 只接管子树，不删兄弟节点）。壳动画用站内**在册曲线** `cubic-bezier(.16,1,.3,1)` + 1.5s（50ms 网格），符合 motion-consistency 判据。
   判据同步修：`check-inline-css` 原取「第一个 `<style>`」当入口样式表，产物现在有两块（壳 940B / 入口 142KB）⇒ 改成「取最长那块 + 其它块逐个核哈希授权」，负控腿实测仍判红。
