@@ -1,14 +1,14 @@
 {
   "schema": "chaoshi-d1-remote-usage-v1",
-  "retrievedAtUtc": "2026-11-30T15:49:51.416Z",
+  "retrievedAtUtc": "2026-12-01T21:13:27.491Z",
   "endpoint": "https://api.cloudflare.com/client/v4/graphql",
   "accountResolvedVia": "env",
   "databaseName": "supermarket",
   "windowUtc": {
-    "today_geq": "2026-11-30T00:00:00Z",
-    "today_lt": "2026-12-01T00:00:00Z",
-    "hist_geq": "2026-11-24T00:00:00Z",
-    "hist_lt": "2026-12-01T00:00:00Z"
+    "today_geq": "2026-12-01T00:00:00Z",
+    "today_lt": "2026-12-02T00:00:00Z",
+    "hist_geq": "2026-11-25T00:00:00Z",
+    "hist_lt": "2026-12-02T00:00:00Z"
   },
   "quota": {
     "rows_written_free_per_day": 100000,
@@ -19,22 +19,15 @@
   "channels": {
     "graphql": {
       "state": "VERIFIED",
-      "retrievedAt": "2026-11-30T15:49:51.418Z",
-      "rowsRead": 75163,
-      "rowsWritten": 1171,
+      "retrievedAt": "2026-12-01T21:13:27.491Z",
+      "rowsRead": 31504,
+      "rowsWritten": 1303,
       "byDateUtc": [
-        [
-          "2026-11-24",
-          {
-            "rowsRead": 10255,
-            "rowsWritten": 1567
-          }
-        ],
         [
           "2026-11-25",
           {
-            "rowsRead": 15418,
-            "rowsWritten": 1482
+            "rowsRead": 15416,
+            "rowsWritten": 1481
           }
         ],
         [
@@ -61,15 +54,22 @@
         [
           "2026-11-29",
           {
-            "rowsRead": 5106,
-            "rowsWritten": 1444
+            "rowsRead": 5108,
+            "rowsWritten": 1445
           }
         ],
         [
           "2026-11-30",
           {
-            "rowsRead": 75163,
-            "rowsWritten": 1171
+            "rowsRead": 88976,
+            "rowsWritten": 1787
+          }
+        ],
+        [
+          "2026-12-01",
+          {
+            "rowsRead": 31504,
+            "rowsWritten": 1303
           }
         ]
       ],
@@ -77,7 +77,7 @@
     },
     "wrangler": {
       "state": "UNREACHABLE",
-      "retrievedAt": "2026-11-30T15:49:53.459Z",
+      "retrievedAt": "2026-12-01T21:13:29.100Z",
       "rolling24h": null,
       "databaseId": null,
       "reason": "wrangler d1 info rc=1 "
