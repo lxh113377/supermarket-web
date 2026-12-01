@@ -1,5 +1,10 @@
 ## [未发布]
 
+- **真后端验收台扩到业务链路（第 95 轮续）**：`serve:real` 那套桩此前只验令牌。本轮把**金额与库存的信任边界**也搬进真浏览器 —— 请求从真 origin/真 fetch/真 CORS 发出，打到 `functions/lib/backend.js` 本体 + 内存 D1，补上「过一遍真实 HTTP 传输」这一跳（此前这两条不变式只有 `verify:backend` 的 212 条断言，而那是直接 import 调函数）。
+  6 条用例：① 客户端传低价无效（服务端按 DB 现价重算，且落库也是重算值）；② 低于起送额拒单且不落单；③ 无促销档时折扣恒 0（`promotions` 种子表实测为空 ⇒ 只能判这一半，「按折前小计判定」的对象本层不可达，如实写明而不写成通过）；④ 不限售商品 `stock=-1` 不能直接调库存；⑤ 改成有限库存后：下单占用 → 取消回补 → **流水之和 == 当前值**；⑥ 库存不足拒单且库存不动。
+  变异验证：`total += client.price` ⇒ ①红；去掉守卫 `AND stock >= ?` ⇒ ⑥ 从 `stock_insufficient` 变成 `internal_error` 而红。
+  同轮修掉一处**真实 flake**：两个 spec 合计 6 次真 `login`，而 `rate:login` 是 60s/5 次 ⇒ 偶发被 `rate_limited` 挡在门外（现象是「后台页签没出现」，看起来像登录坏了）。改成文件内共享令牌，连跑 3 次稳定 12 passed。
+
 - **真后端浏览器验收层（第 95 轮）**：短时令牌那条改动此前只有单测覆盖 —— 单测能证明 `resolveRoleAsync` 判得对，证明不了**浏览器里令牌真的落盘、密钥原文真的没落盘**；而 `e2e-cloud-stub` 那层也证明不了，它的 `login` 响应是**人手抄的**（第 95 轮它当场脱钩，就是这层结构缺陷的实证）。新增第四层 e2e：`scripts/local-real-backend.mjs` + `playwright.real.config.ts` + `tests/e2e-real/`，跑的是 `functions/lib/backend.js` **本体** + `node:sqlite` 内存 D1 + 真生产构建，不抄任何 action 的返回体。
   6 条用例：① 令牌在 `sm_admin_session` 且形态是 `v1.<payload>.<sig>`、密钥原文不在任何会话键里；② 升级前遗留的 `sm_admin_key` 被主动清掉（这条是**迁移**判据，第一版写成「登录后没有 sm_admin_key」是恒真的 —— 变异实测把清除那半句删掉仍 6 绿，改成先塞进去再看才是真判据）；③ 刷新靠令牌续登；④ 令牌被篡改 ⇒ 回登录框且坏凭证被清；⑤ 原文密钥路径仍可用（旧客户端零迁移）；⑥ 错钥不给令牌且文案照实回显。
   变异验证：删掉「清遗留键」⇒ ② 红；把原文也写进 sessionStorage ⇒ ① 红。另 `tests/localRealBackend.test.js` 5 条锁住桩自身的守则（建库用真 schema/seed、后端抛异常必须 500 不得洗成 200+code:-1、日志不得印凭证、不读 `.dev.vars`）。

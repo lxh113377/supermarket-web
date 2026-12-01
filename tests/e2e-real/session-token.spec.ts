@@ -25,6 +25,19 @@ async function dumpStorage(page: Page): Promise<Record<string, string>> {
   })
 }
 
+/**
+ * 本文件只真登录一次，其余复用 —— 与 business-chain.spec.ts 同一口径。
+ * 一手起因（本文件实测 flake）：5 条用例各登一次 + business-chain 1 次 = 6 次真 login，
+ * 而 `rate:login` 是 60s / 5 次 ⇒ 偶发被 `rate_limited` 挡在门外，
+ * 现象是"后台页签没出现"。限流是按设计工作的，夹具该做的是别去撞它。
+ */
+let cachedToken = ''
+async function ensureLogin(page: Page): Promise<string> {
+  if (cachedToken) return cachedToken
+  cachedToken = await login(page)
+  return cachedToken
+}
+
 async function login(page: Page) {
   await page.goto('/#/admin')
   const input = page.getByLabel('管理密钥')
@@ -41,7 +54,7 @@ async function login(page: Page) {
 
 test.describe('管理端会话令牌（真后端）', () => {
   test('登录后会话里是令牌、密钥原文不落任何存储', async ({ page }) => {
-    await login(page)
+    await ensureLogin(page)
     const store = await dumpStorage(page)
     // 1) 令牌在，且形状是 v1.payload.sig
     const token = store['sm_admin_session']
@@ -69,7 +82,7 @@ test.describe('管理端会话令牌（真后端）', () => {
   })
 
   test('刷新后靠令牌续登（不是靠原文），后台直接可用', async ({ page }) => {
-    await login(page)
+    await ensureLogin(page)
     const before = (await dumpStorage(page))['sm_admin_session']
     await page.reload()
     await expect(page.getByLabel('管理密钥'), '刷新后被弹回登录框 ⇒ 续登链断了').toHaveCount(0)
@@ -78,7 +91,7 @@ test.describe('管理端会话令牌（真后端）', () => {
   })
 
   test('令牌被篡改 ⇒ 刷新后回登录框，且坏凭证被清掉', async ({ page }) => {
-    await login(page)
+    await ensureLogin(page)
     await page.evaluate(() => {
       const t = sessionStorage.getItem('sm_admin_session') || ''
       // 只改签名的最后一个字符：payload 仍合法 ⇒ 逼迫走上验签失败那条路
