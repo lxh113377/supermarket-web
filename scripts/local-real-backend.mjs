@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @probe-safe: 骨架实测 rc=2 / 0.22s（requireInputs 在首次建库与 listen 之前 bail）；默认面会真 listen，故不自动 spawn（@2026-12-02 本机）
 /**
  * 本地**真后端**验收桩（第 95 轮）：把 functions/lib/backend.js 用 node:sqlite 模拟 D1 跑起来，
  * 在 127.0.0.1 上提供真实的 /web /pub，供浏览器端到端验证。
@@ -20,11 +21,12 @@
  */
 import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { dirname, extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 import { createMeteredD1 } from './lib/metered-d1.mjs'
+import { requireInputs } from './lib/preflight.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const argv = process.argv.slice(2)
@@ -32,6 +34,17 @@ const arg = (name, dflt) => {
   const i = argv.indexOf('--' + name)
   return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt
 }
+// 缺输入面先停在门口（rc=2 + 人话），而不是让缺文件在 30 行后变成 node:fs 裸栈。
+// 判据 `verify:entrypoints` 的 G11 认这个：@probe-safe 声明必须与风险表"停在门口"对得上。
+requireInputs('local-real-backend', [join(root, 'db', 'schema.sql'), join(root, 'db', 'seed.sql'), join(root, 'functions', 'lib', 'backend.js')])
+// 「文件在但 0 字节」是另一种缺输入，必须同样停在门口。
+// 一手实测（@2026-12-02 零分母探针）：只判存在时，0 字节的 package.json 会让下面那句
+// `await import('../functions/lib/backend.js')` 崩在 node:internal/modules/package_json_reader，
+// 抛的是 `Invalid package config` 裸栈 —— 环境问题伪装成代码崩溃，正是 preflight 要消掉的形态。
+const emptyInputs = [join(root, 'db', 'schema.sql'), join(root, 'db', 'seed.sql'), join(root, 'functions', 'lib', 'backend.js')]
+  .filter((f) => statSync(f).size === 0)
+requireInputs('local-real-backend', emptyInputs.length ? ['（以下输入是 0 字节，等于没有）' + emptyInputs.join(' , ')] : [])
+
 const dir = resolve(root, arg('dir', 'dist-real'))
 const port = Number(arg('port', 5183))
 
