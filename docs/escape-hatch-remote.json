@@ -1,7 +1,7 @@
 {
   "schema": "chaoshi-escape-hatch-remote-v1",
   "note": "`node scripts/check-escape-hatch-log.mjs --update-remote` 生成；联网取数（gh api），**永不进阻断链**（网络不通时它会把一次正常提交判红而本地无可自愈处置，户内规⑩）。判决面 = `.ci/contract.json` 的 `workflow` 字段（当前 CI）；别的 workflow 的红只作旁证印出、不进判决（C9 判覆盖：账本有而读数无 = 未覆盖，读数有而账本无 = 死读数；C10 判结论：判决面 RED 且无 `disposition.why` = 待处置）。",
-  "generatedUtc": "2026-12-01T17:03:06.682Z",
+  "generatedUtc": "2026-12-01T17:36:43.881Z",
   "scopeWorkflow": "CI",
   "repository": "https://github.com/lxh113377/supermarket-web.git",
   "rows": [
@@ -696,10 +696,16 @@
     {
       "id": "R#52",
       "head": "8fbf1c3bdd374bbb486e3f497c48e6655bfae25b",
-      "state": "UNVERIFIED",
+      "state": "CANCELLED",
       "ok": false,
       "unverified": true,
-      "detail": "#52 head=8fbf1c3 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [
+        "CI Deep Gates"
+      ],
+      "detail": "#52 head=8fbf1c3 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账｜旁证（非判决面）：CI Deep Gates 红 1 条 —— 与「CI 有没有绿」无关，不计入判决"
     },
     {
       "id": "R#53",
@@ -1254,10 +1260,16 @@
     {
       "id": "R#91",
       "head": "306c3db400e1f94315c6b104e71e0f09dc961dd3",
-      "state": "UNVERIFIED",
+      "state": "CANCELLED",
       "ok": false,
       "unverified": true,
-      "detail": "#91 head=306c3db ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [
+        "CI Deep Gates"
+      ],
+      "detail": "#91 head=306c3db branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账｜旁证（非判决面）：CI Deep Gates 红 1 条 —— 与「CI 有没有绿」无关，不计入判决"
     },
     {
       "id": "R#92",
@@ -1917,16 +1929,42 @@
     {
       "id": "R#136",
       "head": "4960a8d77b6555be5020d7fa22c5b3e33c4ad9a3",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [
+        "Uptime"
+      ],
+      "detail": "#136 head=4960a8d branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）｜旁证（非判决面）：Uptime 红 1 条 —— 与「CI 有没有绿」无关，不计入判决"
+    },
+    {
+      "id": "R#137",
+      "head": "70c93469b2939c26d7b7ec37bd9a0584a998eec5",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#137 head=70c9346 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#138",
+      "head": "2261b2f3e070a8fdab8f7c28bdec0d1c9ff69698",
       "state": "PENDING",
       "ok": false,
       "unverified": true,
       "scope": "CI",
       "failingRuns": [],
       "cancelledRuns": 0,
-      "sideRed": [
-        "Uptime"
-      ],
-      "detail": "#136 head=4960a8d branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 0／未结束 1｜旁证（非判决面）：Uptime 红 1 条 —— 与「CI 有没有绿」无关，不计入判决"
+      "sideRed": [],
+      "detail": "#138 head=2261b2f branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 0／未结束 1"
     }
   ]
 }
