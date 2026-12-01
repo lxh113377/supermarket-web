@@ -7,7 +7,7 @@
  * 反例清单见文件末注释，每条都要求"改回朴素实现即变红"。
  */
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest'
-import { loginAdmin, adminCall, publicCall, verifyAdminKey } from '../src/api/client'
+import { loginAdmin, adminCall, publicCall, verifyAdminKey, clearAdminSession } from '../src/api/client'
 
 type FetchOpts = { signal?: AbortSignal; body?: string }
 
@@ -150,9 +150,9 @@ describe('超时口径：普通 15s / AI 30s', () => {
   })
 })
 
-describe('会话密钥存取（adminKey 只来自 sessionStorage）', () => {
-  it('已缓存密钥则每次管理调用都带上', async () => {
-    sessionStorage.setItem('sm_admin_key', 'k1')
+describe('会话凭证存取（第 95 轮：只存短时令牌，不存密钥原文）', () => {
+  it('已缓存凭证则每次管理调用都带上', async () => {
+    sessionStorage.setItem('sm_admin_session', 'k1')
     const f = stubFetch(okJson({ code: 0 }))
     await adminCall('getProducts', {})
     expect(f.call(0).body).toEqual({ action: 'getProducts', adminKey: 'k1', payload: {} })
@@ -167,7 +167,7 @@ describe('会话密钥存取（adminKey 只来自 sessionStorage）', () => {
   })
 
   it('publicCall 永远不带密钥', async () => {
-    sessionStorage.setItem('sm_admin_key', 'k1')
+    sessionStorage.setItem('sm_admin_session', 'k1')
     const f = stubFetch(okJson({ code: 0 }))
     await publicCall('getPublicProducts', { a: 1 })
     expect(f.call(0).body.adminKey).toBe('')
@@ -182,16 +182,38 @@ describe('会话密钥存取（adminKey 只来自 sessionStorage）', () => {
 })
 
 describe('loginAdmin', () => {
-  it('code 0 → true 且把密钥写进会话（刷新后仍登录靠它）', async () => {
-    stubFetch(okJson({ code: 0, data: { role: 'admin' } }))
+  it('code 0 → true 且把**服务端签发的令牌**写进会话（密钥原文不落存储）', async () => {
+    stubFetch(okJson({ code: 0, role: 'admin', data: { token: 'v1.abc.def', role: 'admin', expiresIn: 43200 } }))
     await expect(loginAdmin('good')).resolves.toBe(true)
-    expect(sessionStorage.getItem('sm_admin_key')).toBe('good')
+    expect(sessionStorage.getItem('sm_admin_session')).toBe('v1.abc.def')
+    // 关键断言：原文不落任何存储（本轮要消掉的就是它）
+    expect(sessionStorage.getItem('sm_admin_key')).toBeNull()
+  })
+
+  it('服务端没签发令牌（旧部署）⇒ 只放内存，刷新即失，绝不再把密钥写进浏览器', async () => {
+    stubFetch(okJson({ code: 0, role: 'admin' }))
+    await expect(loginAdmin('legacy-key')).resolves.toBe(true)
+    expect(sessionStorage.getItem('sm_admin_session')).toBeNull()
+    expect(sessionStorage.getItem('sm_admin_key')).toBeNull()
+    // 但本页后续调用仍可用（内存兜底），否则旧部署会当场不可用
+    const f = stubFetch(okJson({ code: 0 }))
+    await adminCall('getProducts', {})
+    expect(f.call(0).body.adminKey).toBe('legacy-key')
+  })
+
+  it('旧版遗留的 sm_admin_key 被识别并清除（升级后不许继续用原文跑）', async () => {
+    clearAdminSession()
+    sessionStorage.setItem('sm_admin_key', 'old-plaintext')
+    const f = stubFetch(okJson({ code: 0 }))
+    await adminCall('getProducts', {})
+    expect(f.call(0).body.adminKey).toBe('')
+    expect(sessionStorage.getItem('sm_admin_key')).toBeNull()
   })
 
   it('code≠0 且后端给了 message → 抛真实原因（"服务未配置 ADMIN_KEY" 之类必须露出来）', async () => {
     stubFetch(okJson({ code: -1, message: '服务未配置 ADMIN_KEY' }))
     await expect(loginAdmin('x')).rejects.toThrow('服务未配置 ADMIN_KEY')
-    expect(sessionStorage.getItem('sm_admin_key')).toBeNull()
+    expect(sessionStorage.getItem('sm_admin_session')).toBeNull()
   })
 
   it('code≠0 且无 message → 兜底「密钥错误」', async () => {

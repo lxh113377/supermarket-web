@@ -82,6 +82,94 @@ export const RATE_AI = { windowMs: 60000, max: 20 }
 // 每分钟远低于 10 次，且 60s KV 缓存命中不产生额外成本，不会误伤。
 export const RATE_AI_ADVICE = { windowMs: 60000, max: 10 }
 
+// ---------- 管理端短时令牌（第 95 轮）----------
+// 一手动因（用户核错防复发那条的同一族）：`src/api/client.ts` 把【管理密钥原文】写进
+// sessionStorage（`sm_admin_key`），而 `AdminGuard` 每次刷新还拿它去打 `verifyKey`。
+// 一旦有任何一处 XSS，攻击者拿到的就是**永久主密钥**（ADMIN_KEY 按铁律永不轮换），
+// 等于把整个后台钥匙挂在浏览器里。P1-8 挂了两个多月，上一轮把它列成待办时说"需拍板"，
+// 本轮用户已授权按推荐方案走 ⇒ 改成短时令牌：
+//   ① `login` 成功时由**服务端**签发 token，格式 `v1.<base64url(payload)>.<hmac>`，
+//      payload 只含 { role, iat, exp }，签名密钥 = 服务端 secret `SESSION_SECRET`（缺省回退 ADMIN_KEY）；
+//   ② 前端只存这个 token（默认 12h），密钥本身用完即弃、不进任何存储；
+//   ③ `checkAuth` 先按令牌验，验不过再退回"原文密钥"——**旧客户端与旧 .dev.vars 零迁移成本**；
+//   ④ 令牌无效/过期时**必须**回落到密钥比对并最终拒绝，绝不把"校验不了"读成"通过"（fail-closed）。
+// 为什么不用 KV 存会话：多一跳读 + 每个请求都要读，而 HMAC 是本地计算、无状态、零额外配额。
+export const SESSION_TTL_SECONDS_DEFAULT = 12 * 60 * 60
+
+function b64urlEncode(bytes) {
+  let s = ''
+  const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
+  for (let i = 0; i < arr.length; i++) s += String.fromCharCode(arr[i])
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function b64urlDecode(str) {
+  const s = String(str).replace(/-/g, '+').replace(/_/g, '/')
+  const pad = s.length % 4 ? '='.repeat(4 - (s.length % 4)) : ''
+  const bin = atob(s + pad)
+  const out = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+  return out
+}
+
+/** 签名密钥：优先 SESSION_SECRET（与主密钥解耦，可单独轮换），缺省回退 ADMIN_KEY。
+ *  回退不是偷懒：本仓 ADMIN_KEY 按铁律永不轮换，用它派生签名域与直接用它的风险不同
+ *  （签名不可逆推原文），且能让存量部署**零配置**直接工作。 */
+function sessionKey(env) {
+  return String((env && (env.SESSION_SECRET || env.ADMIN_KEY)) || '')
+}
+
+async function hmacRaw(env, data) {
+  const key = sessionKey(env)
+  if (!key) return null
+  const ck = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
+  )
+  const sig = await crypto.subtle.sign('HMAC', ck, new TextEncoder().encode(String(data)))
+  return new Uint8Array(sig)
+}
+
+/** 签发管理端短时令牌。服务端时间基准 = Date.now()（Workers 运行时时钟）。 */
+export async function issueSessionToken(env, role, ttlSeconds = SESSION_TTL_SECONDS_DEFAULT) {
+  if (!sessionKey(env)) return ''
+  const now = Math.floor(Date.now() / 1000)
+  const payload = { role, iat: now, exp: now + Math.max(60, Number(ttlSeconds) || SESSION_TTL_SECONDS_DEFAULT) }
+  const body = b64urlEncode(new TextEncoder().encode(JSON.stringify(payload)))
+  const sig = await hmacRaw(env, 'v1.' + body)
+  if (!sig) return ''
+  return 'v1.' + body + '.' + b64urlEncode(sig)
+}
+
+/**
+ * 校验管理端令牌 ⇒ { role, exp } 或 null。
+ * 判据顺序刻意是"结构 → 签名 → 时效"：任一环失败都返回 null（调用方据此回落密钥比对），
+ * **绝不**把解析失败折成某个默认角色；也不在这里返回错误文案（错误出口统一在 checkAuth）。
+ */
+export async function verifySessionToken(env, token) {
+  const raw = String(token || '')
+  const parts = raw.split('.')
+  if (parts.length !== 3 || parts[0] !== 'v1') return null
+  const [, body, sigPart] = parts
+  let expected = null
+  try { expected = await hmacRaw(env, 'v1.' + body) } catch { return null }
+  if (!expected) return null
+  let got = null
+  try { got = b64urlDecode(sigPart) } catch { return null }
+  if (!got || got.length !== expected.length) return null
+  // 恒定时间比较：与 constantTimeEqual 同口径（这里比字节，不比字符串）
+  let diff = 0
+  for (let i = 0; i < expected.length; i++) diff |= got[i] ^ expected[i]
+  if (diff !== 0) return null
+  let payload = null
+  try { payload = JSON.parse(new TextDecoder().decode(b64urlDecode(body))) } catch { return null }
+  if (!payload || typeof payload.exp !== 'number' || typeof payload.iat !== 'number') return null
+  const now = Math.floor(Date.now() / 1000)
+  if (now >= payload.exp) return null
+  const role = payload.role === 'readonly' ? 'readonly' : payload.role === 'admin' ? 'admin' : null
+  if (!role) return null
+  return { role, exp: payload.exp, iat: payload.iat }
+}
+
 // 提取真实客户端 IP：优先 CF-Connecting-IP（Cloudflare 注入，不可伪造），回退 x-forwarded-for
 export function getClientIp(request) {
   if (!request || !request.headers) return 'unknown'
@@ -198,16 +286,39 @@ export function checkPublicText(text, maxLen) {
 
 // ---------- 鉴权 ----------
 // 双密钥：ADMIN_KEY=全权限；可选 ADMIN_READONLY_KEY=只读（未配置时行为与单密钥完全一致）。
+// 同步版只认密钥原文 —— 保留它是因为**签名不是鉴权的唯一入口**：短时令牌走下面的 resolveRoleAsync。
 export function resolveRole(adminKey, env) {
   if (env.ADMIN_KEY && constantTimeEqual(adminKey, env.ADMIN_KEY)) return 'admin'
   if (env.ADMIN_READONLY_KEY && constantTimeEqual(adminKey, env.ADMIN_READONLY_KEY)) return 'readonly'
   return null
 }
 
+/**
+ * 第 95 轮：先验短时令牌，验不过再退回密钥原文（旧客户端 / 旧 .dev.vars 零迁移）。
+ * **顺序不可换**：令牌形状带前缀 `v1.`，密钥原文不会长得像令牌；反过来先比密钥再验令牌，
+ * 就等于每个请求都要把主密钥送上线（正是这轮要消掉的东西）。
+ */
+export async function resolveRoleAsync(submitted, env) {
+  const raw = String(submitted || '')
+  if (raw.startsWith('v1.')) {
+    const s = await verifySessionToken(env, raw)
+    if (s) return s.role
+    // 令牌坏了不许直接放过：继续走密钥比对（而密钥必然不匹配 ⇒ 最终 null ⇒ 认证失败）
+  }
+  return resolveRole(raw, env)
+}
+
 export function checkAuth(action, adminKey, env) {
   if (PUBLIC_ACTIONS.has(action)) return null
   // 统一错误回显，不泄露"未配置 ADMIN_KEY"等部署态信息
   if (!resolveRole(adminKey, env)) return fail('auth_failed', '认证失败')
+  return null
+}
+
+/** 异步版（第 95 轮）：支持短时令牌。handleAdmin 走这一版，其余调用点不受影响。 */
+export async function checkAuthAsync(action, presented, env) {
+  if (PUBLIC_ACTIONS.has(action)) return null
+  if (!(await resolveRoleAsync(presented, env))) return fail('auth_failed', '认证失败')
   return null
 }
 

@@ -15,7 +15,7 @@
 
 import { logError, traceIdOf } from './logger.js'
 import { checkRate, checkRateKV, getClientIp, sha256Fingerprint, logSecurityEvent,
-  checkAuth, resolveRole, resolveCorsHeaders, PUBLIC_ACTIONS,
+  checkAuthAsync, resolveRoleAsync, issueSessionToken, SESSION_TTL_SECONDS_DEFAULT, resolveCorsHeaders, PUBLIC_ACTIONS,
   RATE_LOGIN, RATE_PUBLIC_WRITE, RATE_AI, RATE_AI_ADVICE } from './security.js'
 import { getPublicProducts, getPublicCategories, getCatalogOrders, getProducts, createProduct, updateProduct,
   deleteProduct, batchUpdateProducts, batchDeleteProducts } from './actions/products.js'
@@ -78,7 +78,8 @@ export async function handleAdmin(env, action, adminKey, payload = {}, request =
     const r = await checkRate(DB, env.RATE_KV, `rate:login:${ip}`, RATE_LOGIN.windowMs, RATE_LOGIN.max)
     if (r) return r
   }
-  const authErr = checkAuth(action, adminKey, env)
+  // 第 95 轮：鉴权改走异步版（支持短时令牌 v1.*）；令牌验不过时回落密钥原文比对。
+  const authErr = await checkAuthAsync(action, adminKey, env)
   if (authErr) {
     // 认证失败审计（不落原始密钥，仅指纹）
     if (!PUBLIC_ACTIONS.has(action)) {
@@ -87,7 +88,8 @@ export async function handleAdmin(env, action, adminKey, payload = {}, request =
     return authErr
   }
   // 权限细分：只读档只允许"显式登记为可读"的 action（默认拒绝；第十五轮扳正方向）
-  const role = resolveRole(adminKey, env)
+  // 与上面同一入口口径：令牌里的 role 与密钥比对出的 role 走同一条判定式。
+  const role = await resolveRoleAsync(adminKey, env)
   if (role === 'readonly' && !ADMIN_READ_ACTIONS.has(action)) {
     return fail('readonly_denied', '只读账号不能执行该操作')
   }
@@ -103,7 +105,9 @@ export async function handleAdmin(env, action, adminKey, payload = {}, request =
   try {
     switch (action) {
       case 'login': {
-        result = { code: 0, role }
+        // 第 95 轮：登录成功时签发短时令牌，前端只存它、不再存密钥原文。
+        const token = await issueSessionToken(env, role)
+        result = token ? { code: 0, role, data: { token, role, expiresIn: SESSION_TTL_SECONDS_DEFAULT } } : { code: 0, role }
         break
       }
       case 'verifyKey':

@@ -6,10 +6,17 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 import AdminGuard from '../src/components/AdminGuard'
 
-const m = vi.hoisted(() => ({ cloud: true, loginAdmin: vi.fn(), verifyAdminKey: vi.fn() }))
+const m = vi.hoisted(() => ({
+  cloud: true, loginAdmin: vi.fn(), verifyAdminKey: vi.fn(),
+  // 第 95 轮：读凭证的通道换成 currentCredential（令牌），登录墙不再直读 sessionStorage 键名。
+  credential: '', clearAdminSession: vi.fn(() => { m.credential = '' }),
+}))
 
 vi.mock('../src/cloudbase', () => ({ get IS_CLOUD() { return m.cloud } }))
-vi.mock('../src/auth', () => ({ loginAdmin: m.loginAdmin, verifyAdminKey: m.verifyAdminKey }))
+vi.mock('../src/auth', () => ({
+  loginAdmin: m.loginAdmin, verifyAdminKey: m.verifyAdminKey,
+  currentCredential: () => m.credential, clearAdminSession: m.clearAdminSession,
+}))
 
 const Child = () => <div>后台内容</div>
 const input = () => screen.getByLabelText('管理密钥') as HTMLInputElement
@@ -18,6 +25,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   sessionStorage.clear()
   m.cloud = true
+  m.credential = ''
 })
 afterEach(() => { cleanup() })
 
@@ -32,7 +40,7 @@ describe('演示模式直通', () => {
 
 describe('会话续登', () => {
   it('会话里有密钥 → 校验通过直接进后台（不再要求手输）', async () => {
-    sessionStorage.setItem('sm_admin_key', 'cached-key')
+    m.credential = 'cached-key'
     m.verifyAdminKey.mockResolvedValue(true)
     render(<AdminGuard><Child /></AdminGuard>)
     await waitFor(() => expect(screen.getByText('后台内容')).toBeTruthy())
@@ -41,7 +49,7 @@ describe('会话续登', () => {
   })
 
   it('续登失败（密钥已换）→ 回到输入态，不自动进后台', async () => {
-    sessionStorage.setItem('sm_admin_key', 'stale-key')
+    m.credential = 'stale-key'
     m.verifyAdminKey.mockResolvedValue(false)
     render(<AdminGuard><Child /></AdminGuard>)
     await waitFor(() => expect(screen.getByLabelText('管理密钥')).toBeTruthy())
@@ -49,7 +57,7 @@ describe('会话续登', () => {
   })
 
   it('续登请求抛错 → 兜底回输入态（不卡死在"验证中"）', async () => {
-    sessionStorage.setItem('sm_admin_key', 'x')
+    m.credential = 'x'
     m.verifyAdminKey.mockRejectedValue(new Error('offline'))
     render(<AdminGuard><Child /></AdminGuard>)
     await waitFor(() => expect(screen.getByLabelText('管理密钥')).toBeTruthy())

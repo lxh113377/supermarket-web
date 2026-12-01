@@ -10,14 +10,46 @@
 
 import type { ApiResult } from '../types'
 
-const ADMIN_KEY_STORAGE = 'sm_admin_key'
+// 第 95 轮：浏览器里只存**短时令牌**，不再存管理密钥原文。
+// 动因（P1-8 挂了两月）：原文进 sessionStorage ⇒ 任何一处 XSS 拿到的就是永久主密钥
+// （ADMIN_KEY 按铁律永不轮换）。现在服务端 `login` 签发 `v1.<payload>.<hmac>`，默认 12h 过期；
+// 密钥原文用完即弃，不落任何存储。旧值（原文）仍被识别并**主动清掉**——
+// 否则升级后第一个刷新会让已有的旧会话继续用原文跑，等于改了个寂寞。
+const ADMIN_SESSION_STORAGE = 'sm_admin_session'
+const LEGACY_ADMIN_KEY_STORAGE = 'sm_admin_key'
 
-function getCachedKey(): string {
+/** 服务端没签发令牌时的兜底：只活在本页内存，刷新即失（比写 sessionStorage 安全一档）。 */
+let inMemoryKey = ''
+
+/** 读当前会话凭证（token；历史上可能是密钥原文）。 */
+function getCachedCredential(): string {
   try {
-    return sessionStorage.getItem(ADMIN_KEY_STORAGE) || ''
+    const token = sessionStorage.getItem(ADMIN_SESSION_STORAGE)
+    if (token) return token
+    // 迁移：旧会话里是密钥原文 ⇒ 立刻清掉并当作"未登录"，逼用户重登一次换 token。
+    const legacy = sessionStorage.getItem(LEGACY_ADMIN_KEY_STORAGE)
+    if (legacy) sessionStorage.removeItem(LEGACY_ADMIN_KEY_STORAGE)
+    return ''
   } catch {
     return ''
   }
+}
+
+function setCachedCredential(token: string): void {
+  try {
+    sessionStorage.setItem(ADMIN_SESSION_STORAGE, token)
+    sessionStorage.removeItem(LEGACY_ADMIN_KEY_STORAGE)
+  } catch {}
+}
+
+/** 清掉会话凭证（令牌失效/被服务端拒时用，避免带着废凭证反复打接口）。
+ *  内存兜底也一并清 —— 只清 sessionStorage 会让"退出登录"在旧部署下形同虚设。 */
+export function clearAdminSession(): void {
+  inMemoryKey = ''
+  try {
+    sessionStorage.removeItem(ADMIN_SESSION_STORAGE)
+    sessionStorage.removeItem(LEGACY_ADMIN_KEY_STORAGE)
+  } catch {}
 }
 
 // AI 接口默认超时 30s（服务端 callDifyChat/callDifyCompletion 为 20s 上游硬上限，blocking 模式长回复
@@ -70,22 +102,30 @@ async function callApi<T = unknown>(
   }
 }
 
-// 登录：校验密钥，成功则缓存到会话（走 /web 管理端点）
+// 登录：校验密钥，成功则把**服务端签发的短时令牌**缓存到会话（密钥原文不落存储）
 export async function loginAdmin(key: string): Promise<boolean> {
   const data = await callApi(false, 'login', key, {})
   if (data.code === 0) {
-    try {
-      sessionStorage.setItem(ADMIN_KEY_STORAGE, key)
-    } catch {}
+    const token = (data as { data?: { token?: string } }).data?.token || ''
+    // 服务端未签发令牌（旧部署 / 未配 SESSION_SECRET 且无 ADMIN_KEY）时，
+    // 退回旧行为会重新把密钥写进浏览器 —— 那是这轮要消掉的东西 ⇒ 只在本会话内存里保留，
+    // 表现为"刷新要重新登录"，但不会留持久凭证。
+    if (token) setCachedCredential(token)
+    else inMemoryKey = key
     return true
   }
   // 把云函数返回的真实错误（如"密钥错误"/"服务未配置 ADMIN_KEY"）抛给前端显示
   throw new Error(data.message || '密钥错误')
 }
 
+/** 当前可用凭证：优先会话里的令牌，其次（极少见的）内存兜底。 */
+export function currentCredential(): string {
+  return getCachedCredential() || inMemoryKey
+}
+
 // 管理接口：每次带上缓存的会话密钥
 export async function adminCall<T = unknown>(action: string, payload: Record<string, unknown> = {}, timeoutMs?: number): Promise<ApiResult<T>> {
-  return callApi<T>(false, action, getCachedKey(), payload, timeoutMs)
+  return callApi<T>(false, action, currentCredential(), payload, timeoutMs)
 }
 
 // 公开接口（顾客端免密钥，走 /pub 端点）

@@ -11,7 +11,7 @@ import {
 } from './localStore'
 import { canTransitionOrder } from './utils/orderStatus'
 import type { Order } from './types'
-import { adminCall, publicCall, loginAdmin, verifyAdminKey } from './api/client'
+import { adminCall, publicCall, loginAdmin, verifyAdminKey, clearAdminSession, currentCredential } from './api/client'
 import {
   PRODUCT_FIELDS, pickProductFields,
   ORDER_FIELDS, pickOrderFields,
@@ -21,7 +21,7 @@ import {
 
 // API 客户端与字段白名单已拆至 src/api/client.ts / src/api/fields.ts（2026-09-05 M3）。
 // 本文件保留：re-export（兼容既有 `import { ... } from '../auth'` 调用方）+ 商品/订单写操作收口。
-export { adminCall, publicCall, loginAdmin, verifyAdminKey }
+export { adminCall, publicCall, loginAdmin, verifyAdminKey, clearAdminSession, currentCredential }
 export {
   PRODUCT_FIELDS, pickProductFields,
   ORDER_FIELDS, pickOrderFields,

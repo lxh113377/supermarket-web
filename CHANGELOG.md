@@ -1,5 +1,9 @@
 ## [未发布]
 
+- **管理端会话改短时令牌（P1-8 收口，第 95 轮）**：`src/api/client.ts` 原先把**管理密钥原文**写进 `sessionStorage.sm_admin_key`，`AdminGuard` 每次刷新还拿它打 `verifyKey` —— 任一处 XSS 即得**永久主密钥**（ADMIN_KEY 按铁律永不轮换）。改法：① `login` 由服务端签发 `v1.<base64url(payload)>.<hmac-sha256>`，payload 只含 `{role,iat,exp}`，默认 **12h**；签名密钥 `SESSION_SECRET`（新增可选 secret），**缺省回退 ADMIN_KEY** ⇒ 存量部署零配置；② 前端只存令牌到 `sm_admin_session`，密钥原文用完即弃、不落任何存储，遗留的 `sm_admin_key` 主动清除；③ 服务端 `resolveRoleAsync` 先验令牌、验不过再回落密钥原文 ⇒ 旧客户端与旧 `.dev.vars` 零迁移；④ 形状不对/签名不符/过期一律回落密钥比对并最终拒绝（fail-closed，绝不折成默认角色）。
+  判据：新增 `tests/adminSessionToken.test.js` 10 条 —— 篡改 payload 的 role 必须验签失败（证明 HMAC 覆盖 payload）、过期必须 null、换 `SESSION_SECRET` 旧令牌立刻失效、接线断言（login 真签发 / 令牌真过鉴权 / 篡改真被拒）；前端补 3 条（原文不落存储、旧部署只留内存、遗留键被清除）。`verify:response` 因 login 新增 `data.token` 已 `--write` 入册。
+  回滚 = 还原 `functions/lib/security.js` 令牌三函数与 `backend.js` 同步鉴权、`client.ts` 回到原文存储、删该夹具。无数据迁移。
+
 - **依赖面清零：react-router 与 echarts 两条 advisory（第 94 轮）**：CI gates 的 Dependency audit 腿在 a4c54e8 判红 —— 本机复现 `react-router 7.0.0–7.18.4` 两条 high（GHSA-2rq8-3rm6-2w8f / GHSA-qhgm-jj2j-75wj）。处置 = 升 `react-router-dom` 7.18.4 → **7.18.7**（同 minor 线，无 API 变更）。
   随后把剩下那条 `echarts <6.1.0` 的 **moderate**（GHSA-fgmj-fm8m-jvvx，ECharts XSS）也清零：升 **6.1.0**。兼容性有据：本仓只走 `echarts/lib/chart|component|renderer` 深路径按需注册，不用 barrel、不碰 6.0 重命名面 ⇒ 双 tsc 0 错、图表 6 文件 55 用例全绿、全量 vitest 153 文件全绿、`npm run audit:deps` **found 0 vulnerabilities**。
   **代价是同机同树 A/B 实测的**：v5 构建 72 件 / 392,410B gz，v6 构建 75 件 / 410,984B gz ⇒ 净增 **18,574B gz（+4.7%）**、多 3 个 chunk（echarts 6 把 v5 并进 axisHelper 的几段拆成独立家族）。CI 因此红在分项预算腿；处置是按 `docs/item-budgets.json` 名册既有规则（实测 ×1.10 上取整到 100B）补登记 6 个新家族并机械重推导已登记项，**规则一字未改、noBudgetMax 仍 38**，未登记件 41→35；`facts.itemBudgets.registered` 同步 35→41（F2 口径：改册不是改判据）。

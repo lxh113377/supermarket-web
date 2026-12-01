@@ -11,28 +11,29 @@
 > 共 5 个轮次指针节已**整段逐字**迁至 `07-next-steps.part191.md`（一节不拆、非摘要）。
 > 迁出原因 = 主卷 3948B ⇒ 余 148B < 可写下限 256B；正解是迁卷不是压措辞（主卷原文警告过）。
 
+## 2026-12-02 — 第九十五轮：管理端会话改短时令牌（P1-8 收口）
+
+- 用户口径："以后你推荐哪个你就选哪个走，重大决策还是选择题" ⇒ 按上轮推荐的 A 自决执行。
+- 真问题：密钥原文进 sessionStorage ⇒ 任一 XSS 即得**永久主密钥**（ADMIN_KEY 铁律永不轮换）。
+- 改法：`login` 由服务端签发 `v1.<payload>.<hmac>`（默认 12h，签名密钥 `SESSION_SECRET`，缺省回退 ADMIN_KEY）；
+  前端只存令牌、原文不落盘、遗留 `sm_admin_key` 主动清除；服务端先验令牌再回落密钥 ⇒ 旧客户端零迁移。
+- 判据：新增 10 条令牌夹具（篡改 role 必失败 / 过期必 null / 换密钥即全体失效）+ 前端 3 条新断言；
+  vitest **154 文件全绿**、verify:backend 212/0、verify:response 47 条一致、双 tsc 0。逐字 → `part215`（判据与回滚 → `part218`）。
+
 ## 2026-12-01 — 第九十四轮：备份链六周红治愈 + 依赖审计阻断腿
 
-- 六周全红的 `D1 Local Backup Weekly` 治愈：真因是取数面两处缺口（口令只认 .dev.vars / 导出口只走 wrangler OAuth），
-  不是凭据没配。真跑回执 = run 46673949373 success，产物 2,612,575B、AES-GCM 往返逐字节相等 → `07-next-steps.part212.md`。
-- 同笔修 CI gates 依赖审计 high 阻断腿（react-router-dom → ^7.18.7）；剩 echarts **moderate** 待跨大版本升级 ⇒ 见同卷 §②。
-- 待办（A4 外部凭据，非本仓可做）：① CF token 缺 **Pages:Edit** ⇒ pages.dev 部署仍被挡（U-93-1）；
-  ② `CAMPUS_PRINT_ORIGIN` 指向的 CampusPrint 服务离线 ⇒ `uptime-check` 的「打印后端反代」腿 HTTP 530
-  （静态面 200、下单链路断；本机复跑原文见 `part212`）。另：第 93 轮遗留的 live-perf 历史越线已复核 = 测量噪声，不动线 → `part213`。同轮第四笔：echarts 5.6→6.1 清零最后一条 advisory（+4.7% gz，同机 A/B）→ `part214`。两条都已带具名根因登记在 `docs/cron-health.json`（豁免至 2026-12-08）。
+- 六周全红的 `D1 Local Backup Weekly` 治愈（真因=取数面两处缺口，真跑回执 run 46673949373 / 2,612,575B）＋依赖面清零（react-router 与 echarts 两条 advisory）**整段逐字**迁至 `07-next-steps.part217.md`。
+- 该轮三卷：备份链与依赖审计 `part212`｜live-perf 越线复核 `part213`｜echarts 主版本取舍 `part214`。
+- 待办（A4 外部凭据）：CF token 缺 Pages:Edit ⇒ pages.dev 部署仍被挡；CampusPrint 实例离线 ⇒ 打印反代 530。两条均已带具名根因登记 `docs/cron-health.json`（豁免至 2026-12-08）。
 
 ## 2026-11-30 — 第九十三轮：手机首屏响应速度专项
 
-- 四处真因（首屏路由两跳 / 展台图 800w / 预取抢带宽 / 入场动画扣着 LCP）+ 本地配对 A/B 与现网三批读数
-  → 逐字在 `07-next-steps.part207.md`。**遗留三条**：pages.dev 部署被 CF token 缺 Pages:Edit 挡住（顾客端已部署）、
-  report:live-perf 的历史批次越线待复核、FCP 未改善（骨架已试并回滚，前提是先解 TTFB）。
-
-- 第 93 轮的三卷：真因与判据 → `part207`｜现网 Lighthouse 三批读数 → `part208`｜遗留三条与回滚 → `part209`。
-- **同日第二笔**：FCP 那条结论是测量口径错误（取 first-paint 当 FCP），纠正后重测 **FCP 1948→516ms**，首屏壳已落地 → `part211`。
-- 2026-11-13 及更早四段商品面变更指针（整段迁出治 V3 超限）→ `07-next-steps.part210.md`。
+- 四处真因 + 本地配对 A/B 与现网三批读数 + 遗留三条**整段逐字**迁至 `07-next-steps.part216.md`（主卷治 V3 贴死）。
+- 该轮的四卷：真因与判据 `part207`｜现网读数 `part208`｜遗留与回滚 `part209`｜FCP 口径纠错 `part211`。
 
 ## 更早轮次的指针
 
-- **在册卷号：1–214**（V5 对账行必须留在主卷；分卷规则与旧指针明细见 `07-next-steps.part165.md`）。
+- **在册卷号：1–218**（V5 对账行必须留在主卷；分卷规则与旧指针明细见 `07-next-steps.part165.md`）。
 - 旧轮次指针 + 分卷目录（在册卷号声明 / V5 对账行）→ **整段**迁至 `07-next-steps.part165.md`（第七十五轮迁出治 V3 超限）。
 - 第七十五轮主卷整段（四项工程改造摘要）→ **逐字**迁至 `07-next-steps.part168.md`（第七十六轮 P1 收口迁出治 V2/V3）。
 - 2026-10-24 **商品面变更**（新增「正大无花果」¥0.5，非对标轮、不占轮号）→ 口径与本机实测在 `07-next-steps.part179.md`，已执行的生产变更与线上回执在 `part180.md`。

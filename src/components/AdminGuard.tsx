@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { loginAdmin, verifyAdminKey } from '../auth'
+import { loginAdmin, verifyAdminKey, clearAdminSession, currentCredential } from '../auth'
 import { IS_CLOUD } from '../cloudbase'
 
 /** 门面品牌位：BrandMark 的 inverse 形态（森林绿底上用），懒加载不进 AdminPage chunk 的办法
@@ -26,15 +26,18 @@ export default function AdminGuard({ children }: AdminGuardProps) {
   const [checking, setChecking] = useState(true)
   const [error, setError] = useState('')
 
-  // P2#17: 刷新后自动恢复登录态
+  // P2#17: 刷新后自动恢复登录态。
+  // 第 95 轮：缓存里现在是**短时令牌**（不再是密钥原文）；校验不过就把废凭证清掉，
+  // 否则每次刷新都拿一个坏 token 打一次 verifyKey（白耗限流配额，且日志里全是 auth_failed）。
   useEffect(() => {
     if (!IS_CLOUD) { setChecking(false); return }
-    const cached = sessionStorage.getItem('sm_admin_key')
+    const cached = currentCredential()
     if (cached) {
       verifyAdminKey(cached).then(ok => {
         if (ok) setAuthed(true)
+        else clearAdminSession()
         setChecking(false)
-      }).catch(() => setChecking(false))
+      }).catch(() => { clearAdminSession(); setChecking(false) })
     } else {
       setChecking(false)
     }

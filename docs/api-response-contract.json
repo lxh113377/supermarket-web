@@ -55,7 +55,7 @@
     "/pub aiChat": {
       "side": "/pub",
       "action": "aiChat",
-      "calls": 2,
+      "calls": 5,
       "dataKinds": [
         "object"
       ],
@@ -83,7 +83,7 @@
     "/pub createOrder": {
       "side": "/pub",
       "action": "createOrder",
-      "calls": 27,
+      "calls": 28,
       "dataKinds": [
         "object"
       ],
@@ -470,7 +470,7 @@
     "/web adjustStock": {
       "side": "/web",
       "action": "adjustStock",
-      "calls": 6,
+      "calls": 7,
       "dataKinds": [
         "object"
       ],
@@ -554,7 +554,7 @@
     "/web batchDeleteProducts": {
       "side": "/web",
       "action": "batchDeleteProducts",
-      "calls": 2,
+      "calls": 3,
       "dataKinds": [
         "object"
       ],
@@ -594,7 +594,7 @@
     "/web batchUpdateProducts": {
       "side": "/web",
       "action": "batchUpdateProducts",
-      "calls": 4,
+      "calls": 5,
       "dataKinds": [
         "object"
       ],
@@ -887,7 +887,7 @@
     "/web getEventLog": {
       "side": "/web",
       "action": "getEventLog",
-      "calls": 3,
+      "calls": 5,
       "dataKinds": [
         "object"
       ],
@@ -1251,7 +1251,7 @@
     "/web getStockMovements": {
       "side": "/web",
       "action": "getStockMovements",
-      "calls": 3,
+      "calls": 4,
       "dataKinds": [
         "object"
       ],
@@ -1361,18 +1361,28 @@
       "action": "login",
       "calls": 6,
       "dataKinds": [
-        "absent"
+        "object"
       ],
       "envelopeAlways": [
         "code",
+        "data",
         "role"
       ],
       "envelopeSeen": [
         "code",
+        "data",
         "role"
       ],
-      "keysAlways": [],
-      "keysSeen": [],
+      "keysAlways": [
+        "expiresIn",
+        "role",
+        "token"
+      ],
+      "keysSeen": [
+        "expiresIn",
+        "role",
+        "token"
+      ],
       "errEnvelopeAlways": [
         "code",
         "errorCode",
