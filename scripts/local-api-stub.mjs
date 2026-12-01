@@ -188,10 +188,14 @@ const EVENT_LOG = [
 
 function dispatch(action) {
   switch (action) {
-    case 'login': return { code: 0, data: { role: 'admin' } }
-    // verifyKey 必须有：AdminGuard 挂载时若 sessionStorage 里有密钥就会校验它。
+    // 第 95 轮：真后端 login 会签发短时令牌（v1.<payload>.<hmac>），前端据此把凭证存进
+    // `sm_admin_session` 而不是密钥原文。桩若继续只回 {role}，前端会走"旧部署"分支只留内存 ⇒
+    // 刷新即失 ⇒ "刷新后保持登录态"那条 e2e 必红（正是它抓到的）。所以桩也要给一个令牌形状的串：
+    // 桩不验签，给形状即可；真实校验链由 tests/adminSessionToken.test.js 覆盖。
+    case 'login': return { code: 0, role: 'admin', data: { token: 'v1.stub-payload.stub-signature', role: 'admin', expiresIn: 43200 } }
+    // verifyKey 必须有：AdminGuard 挂载时会拿会话里的凭证来校验它。
     // 缺这个 case 会落到 default 的 code:-1，浏览器用例里任何 reload/二次进入都被弹回密钥框。
-    case 'verifyKey': return { code: 0, data: { role: 'admin' } }
+    case 'verifyKey': return { code: 0, role: 'admin', data: { role: 'admin' } }
     case 'getDashboardStats': return { code: 0, data: STATS }
     case 'getProducts': return { code: 0, data: PRODUCTS }
     case 'getOrders': return { code: 0, data: ORDERS, hasMore: false }
