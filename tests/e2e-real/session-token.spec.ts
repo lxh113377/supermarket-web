@@ -13,6 +13,14 @@ import { test, expect, type Page } from '@playwright/test'
 
 const KEY = 'local-real-stub-key'
 
+// 本文件的登录走真实表单（不是 API 直调），所以桶要靠给页面的所有 /web 请求注入请求头实现。
+// 不这么做的话它与另两个 spec 共用默认桶，一起跑就撞 rate:login（60s/5 次）。
+const BUCKET = '127.0.0.201'
+
+test.beforeEach(async ({ page }) => {
+  await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': BUCKET })
+})
+
 /** 把 sessionStorage 全量读出来（含键与值），用于断言里面有什么、没有什么。 */
 async function dumpStorage(page: Page): Promise<Record<string, string>> {
   return page.evaluate(() => {

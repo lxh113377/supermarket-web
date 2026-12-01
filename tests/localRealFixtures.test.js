@@ -26,7 +26,9 @@ describe('夹具机制：坏输入必须响亮', () => {
     expect(r.status, '传错夹具名却返回 0 ⇒ 夹具没生效也没人知道').toBe(2);
     const out = String(r.stdout) + String(r.stderr);
     expect(out).toContain('没有名为');
-    expect(out).toMatch(/在册：\s*promotions/);
+    // 只断言"印出了在册名单"而不是写死某几个名字：夹具是会增的（本轮从 1 个增到 3 个），
+    // 写死名字等于给自己埋一条"加夹具就假红"的债。
+    expect(out).toMatch(/在册：\s*\S+/);
   });
 
   it('--fixture x 与 --fixture=x 两种写法都认（只认其一 = 静默忽略参数）', () => {

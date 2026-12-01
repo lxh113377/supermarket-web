@@ -67,6 +67,28 @@ const DB = createMeteredD1(db)
 //   ③ 名字必须登记在下面的 FIXTURES 表里 —— 传错名字直接 rc=2，不许「悄悄什么都没加」
 //      然后让人以为测过了（那正是本仓反复治的假绿）。
 const FIXTURES = {
+  // 评价夹具：给「评价域」造出可读/可删的对象（种子表 reviews 实测 0 行）。
+  // productOrder 用 9001（与 verify-backend 的契约探针同一个值，便于两个面对读）。
+  reviews: () => {
+    const ts = new Date().toISOString()
+    const st = db.prepare(
+      'INSERT INTO reviews (_id, productOrder, rating, text, user, images, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    )
+    st.run('fixture_review_1', 9001, 5, '测试夹具：五星好评', 'fixture-user', '[]', ts)
+    st.run('fixture_review_2', 9002, 3, '测试夹具：三星中评', 'fixture-user', '[]', ts)
+    console.log('[real-stub] 夹具 reviews 已注入：2 条（仅内存库）')
+  },
+  // 订单夹具：给「订单域」造出可读/可改态的对象（种子表 orders 实测 0 行）。
+  // 金额刻意给 8.88 —— 过起送 6.00，且不是任何商品的整数倍，便于区分「夹具单」与「真下的单」。
+  orders: () => {
+    const ts = new Date().toISOString()
+    db.prepare(
+      'INSERT INTO orders (_id, roomNumber, wechat, remark, totalAmount, items, status, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ).run('fixture_order_1', 'R-FIXTURE', 'fixture-user', '', 8.88,
+      JSON.stringify([{ productId: 'p001', name: '康师傅冰糖雪梨', spec: '1L', price: 2.66, quantity: 3 }]),
+      'pending', ts, ts)
+    console.log('[real-stub] 夹具 orders 已注入：1 单（仅内存库）')
+  },
   // 满减档位：满 8 减 5。选 8 是为了让「折前小计 >= 8 但折后 < 起送 6」可构造：
   // 4 × 2.66 = 10.64 >= 8，折后 5.64 < 6 —— 这正是「按折前判定」与「按折后判定」的分歧点。
   promotions: () => {
@@ -81,15 +103,20 @@ const FIXTURES = {
 // 两种写法都要认（--fixture names / --fixture=names）：只认其一 = 静默忽略用户参数，
 // 那会让「我传了夹具」与「夹具没生效」长得一模一样 —— 本仓在 --limit 上踩过这个坑。
 const fixtureArg = argv.find((a) => a.startsWith('--fixture='))
-const fixtureName = fixtureArg ? fixtureArg.slice('--fixture='.length) : arg('fixture', '')
-if (fixtureName) {
-  const apply = FIXTURES[fixtureName]
-  if (!apply) {
-    console.error('[real-stub] 环境不满足：没有名为 ' + JSON.stringify(fixtureName) + ' 的夹具（在册：' + Object.keys(FIXTURES).join(', ') + '）')
+const fixtureRaw = fixtureArg ? fixtureArg.slice('--fixture='.length) : arg('fixture', '')
+// 逗号分隔多个夹具：一次起服务验多条域，比反复启停快，也保证同一份内存库里的对象互相可见。
+// 先校验**全部**名字再注入（不是边校验边注入）——
+// 否则第一个有效名字已经写进库、第二个错名才退出，留下的是一份"半注入"的库，
+// 而报错只说第二个名字错了，没人知道第一个已经生效。这是 fail-closed 在这里的具体含义。
+const fixtureNames = fixtureRaw.split(',').map((s) => s.trim()).filter(Boolean)
+if (fixtureNames.length) {
+  const unknown = fixtureNames.filter((n) => !FIXTURES[n])
+  if (unknown.length) {
+    console.error('[real-stub] 环境不满足：没有名为 ' + unknown.map((n) => JSON.stringify(n)).join(', ') + ' 的夹具（在册：' + Object.keys(FIXTURES).join(', ') + '）')
     console.error('  ⇒ 传错夹具名不许「悄悄什么都没加」然后让人以为测过了，fail-closed 退出（rc=2）')
     process.exit(2)
   }
-  apply()
+  for (const n of fixtureNames) FIXTURES[n]()
 }
 
 // 密钥只从进程环境取，不读 .dev.vars（避免把本机私钥面引入浏览器验收链）。
@@ -98,6 +125,18 @@ const ADMIN_KEY = process.env.REAL_STUB_ADMIN_KEY || 'local-real-stub-key'
 const READONLY_KEY = process.env.REAL_STUB_READONLY_KEY || ''
 const env = { DB, ADMIN_KEY, ADMIN_READONLY_KEY: READONLY_KEY || undefined }
 
+// ── 限流桶隔离（第 95 轮续）──────────────────────────────────────────────
+// 一手动因：验收台连跑时，三个 spec 合计 7 次以上真 login，而 `rate:login` 是 60s / 5 次。
+// 现象是后跑的那条**看起来像登录坏了**（`验证失败：操作过于频繁`），实际是限流在按设计工作。
+//
+// 三条路径的取舍（选第三条）：
+//   ① 夹具少登几次 —— 治标：spec 越多越撞，而且"少测一次登录"本身就在削弱覆盖；
+//   ② 放宽 RATE_LOGIN —— **不行**：那是生产线上的防爆破阈值，为测试放宽等于用测试改产品；
+//   ③ 让每台桩实例用自己的桶 —— 对：限流按 IP 分桶，本机没有边缘层，
+//      而我们本来就是"一台桩 = 一个短命测试环境"，给它一个**显式声明的独立 IP** 才是正确语义。
+// 用法：REAL_STUB_CLIENT_IP 覆盖默认值；playwright.real.config 给每次运行一个不同值。
+const CLIENT_IP = process.env.REAL_STUB_CLIENT_IP || '127.0.0.1'
+
 const backend = await import('../functions/lib/backend.js')
 
 /** 造一个最小的 Request：backend 只用到 headers.get。 */
@@ -105,7 +144,9 @@ function makeRequest(req) {
   const headers = new Headers()
   for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v)
   // 本机没有边缘层：显式给一个稳定 IP，否则 rate:login 桶全落 'unknown'（同一桶串行化全部用例）
-  if (!headers.has('cf-connecting-ip')) headers.set('cf-connecting-ip', '127.0.0.1')
+  // 请求自带 CF-Connecting-IP 时**优先用它**：本机没有边缘层，浏览器 fetch 可以设这个头，
+  // 于是夹具能按文件/按用例分限流桶，而不必为了测试去放宽生产阈值。
+  if (!headers.has('cf-connecting-ip')) headers.set('cf-connecting-ip', CLIENT_IP)
   return new Request('http://127.0.0.1' + req.url, { method: req.method, headers })
 }
 
@@ -157,4 +198,5 @@ const server = createServer(async (req, res) => {
 
 server.listen(port, '127.0.0.1', () => {
   console.log('[real-stub] http://127.0.0.1:' + port + '  目录=' + dir + '  （/web /pub 走真后端 + 内存 D1）')
+
 })

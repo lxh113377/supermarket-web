@@ -38,11 +38,19 @@ export default defineConfig({
     // 必须在上构建时注入 —— 否则构建出的是演示模式，整个文件扫的都是本地假数据（假绿）。
     // 环境变量由本进程注入（webServer.command 继承 process.env）：vite 构建时把它们烤进产物。
     // 没有 cross-env 依赖，也不用新增 env 文件（那个路径被安全网判敏感，见 vite.config.real.js 注释）。
-    // --fixture=promotions：db/seed.sql 的 promotions 表实测 0 行，而本仓没有 createPromotion
-    // 这个 action（只有只读的 getPromotions）⇒ 不加夹具的话「按折前小计判定」在 HTTP 层没有对象。
+    // --fixture=reviews,orders,promotions：db/seed.sql 的 promotions / orders / reviews 三表实测全 0 行，
+    // 且本仓没有 createPromotion 这个 action ⇒ 不加夹具的话这些域的读/写路径在 HTTP 层没有对象可测。
     // 夹具只写内存库，不碰任何盘上的种子（边界见 local-real-backend.mjs 的 FIXTURES 注释）。
-    command: `npx vite build --config vite.config.real.js --outDir dist-real --emptyOutDir && node scripts/local-real-backend.mjs --dir dist-real --port ${PORT} --fixture=promotions`,
-    env: { VITE_CB_API_BASE: '/web', VITE_CB_PUBLIC_API_BASE: '/pub' },
+    command: `npx vite build --config vite.config.real.js --outDir dist-real --emptyOutDir && node scripts/local-real-backend.mjs --dir dist-real --port ${PORT} --fixture=reviews,orders,promotions`,
+    env: {
+      VITE_CB_API_BASE: '/web',
+      VITE_CB_PUBLIC_API_BASE: '/pub',
+      // 每次运行给一个不同的客户端 IP ⇒ 限流桶互不干扰。
+      // 为什么不放宽 RATE_LOGIN：那是生产防爆破阈值，为测试放宽＝用测试改产品。
+      // 为什么不减少登录次数：spec 越多越撞，「少测一次登录」本身就在削弱覆盖。
+      // 正确语义是「一台桩 = 一个短命测试环境」，给它自己的桶。
+      REAL_STUB_CLIENT_IP: '127.0.0.' + (100 + Math.floor(Math.random() * 100)),
+    },
     url: BASE,
     reuseExistingServer: false,
     timeout: 180_000,

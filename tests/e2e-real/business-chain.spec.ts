@@ -1,4 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
+import { call, bucketOf } from './lib'
+
+const BUCKET = bucketOf('business_chain')
 
 /**
  * 业务链路的**真后端**验收（第 95 轮续）。
@@ -17,22 +20,6 @@ import { test, expect, type Page } from '@playwright/test'
 const KEY = 'local-real-stub-key'
 
 /** 在页面上下文里 POST /web 或 /pub —— 请求真的从浏览器发出（origin/CORS/编码全真）。 */
-async function call(page: Page, side: '/web' | '/pub', body: Record<string, unknown>) {
-  // 必须先站到站点上再发请求。about:blank 的 origin 是 "null"，此时对 127.0.0.1 发 fetch
-  // 会直接抛 "Failed to fetch"（opaque origin 的跨源请求被拦），相对路径则抛
-  // "Failed to parse URL"。这不是产品问题，是夹具的时序问题 —— 所以先确保导航。
-  if (!page.url().startsWith('http://127.0.0.1:5183')) {
-    await page.goto('/#/admin')
-  }
-  return page.evaluate(async ([side, body]) => {
-    const r = await fetch(side as string, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-    return r.json()
-  }, [side, body] as const)
-}
 
 async function login(page: Page): Promise<string> {
   await page.goto('/#/admin')
@@ -73,14 +60,14 @@ test.describe('金额不变式（服务端重算，不信客户端）', () => {
         totalAmount: 0.03,
         wechat: 'tester',
       },
-    })
+    }, BUCKET)
     expect(r.code).toBe(0)
     // 3 × 2.66 = 7.98 —— 不是 0.03
     expect(r.data.totalAmount).toBeCloseTo(7.98, 2)
     // 服务端存的也是这个数（不是只回显对、落库错）
     // getOrderById 查不到会返回 null（不是抛），所以这里必须断言 data 非空，否则报错信息会指向
     // 一个看起来莫名其妙的 null property 访问，把"订单号传错"洗成"金额不对"。
-    const back = await call(page, '/web', { action: 'getOrder', adminKey: token, payload: { orderId: r.data.id } })
+    const back = await call(page, '/web', { action: 'getOrder', adminKey: token, payload: { orderId: r.data.id } }, BUCKET)
     expect(back.data, `服务端自己回的订单号 ${r.data.id} 却 getOrder 查不到`).toBeTruthy()
     expect(back.code).toBe(0)
     expect(back.data.totalAmount).toBeCloseTo(7.98, 2)
@@ -88,22 +75,22 @@ test.describe('金额不变式（服务端重算，不信客户端）', () => {
 
   test('低于起送额 ⇒ 拒单，且不落单', async ({ page }) => {
     const token = await ensureLogin(page)
-    const before = await call(page, '/web', { action: 'getOrders', adminKey: token, payload: {} })
+    const before = await call(page, '/web', { action: 'getOrders', adminKey: token, payload: {} }, BUCKET)
     const n0 = (before.data || []).length
     // 2.66 < 起送 6.00
     const r = await call(page, '/pub', {
       action: 'createOrder',
       payload: { roomNumber: 'R-TEST-2', items: [{ productId: 'p001', quantity: 1 }], wechat: 'tester' },
-    })
+    }, BUCKET)
     expect(r.code).toBe(-1)
     expect(r.errorCode).toBe('below_min_delivery')
-    const after = await call(page, '/web', { action: 'getOrders', adminKey: token, payload: {} })
+    const after = await call(page, '/web', { action: 'getOrders', adminKey: token, payload: {} }, BUCKET)
     expect((after.data || []).length, '被拒的单居然落库了').toBe(n0)
   })
 
   test('无促销档时折扣必须为 0（不是"安静地打折"）—— 默认面无夹具，此用例守默认态', async ({ page }) => {
     const token = await ensureLogin(page)
-    const promos = await call(page, '/web', { action: 'getPromotions', adminKey: token, payload: {} })
+    const promos = await call(page, '/web', { action: 'getPromotions', adminKey: token, payload: {} }, BUCKET)
     expect(promos.code).toBe(0)
     // 实测（@2026-12-02）：db/seed.sql 的 promotions 表是**空的**（0 行）。
     // 所以这里能判的只有"无档位 ⇒ 折扣恒 0"；"按折前小计判定"那条要有档位才有对象，
@@ -113,7 +100,7 @@ test.describe('金额不变式（服务端重算，不信客户端）', () => {
     const r = await call(page, '/pub', {
       action: 'createOrder',
       payload: { roomNumber: 'R-TEST-3', items: [{ productId: 'p004', quantity: 2 }], wechat: 'tester' },
-    })
+    }, BUCKET)
     expect(r.code, `下单失败：${r.errorCode || r.message}`).toBe(0)
     expect(Number(r.data.discountAmount ?? 0), '没有促销档却打了折').toBe(0)
     expect(Number(r.data.totalAmount)).toBeCloseTo(3.66 * 2, 2)
@@ -130,7 +117,7 @@ test.describe('满减档位（夹具面：--fixture=promotions）', () => {
    */
   test('折前小计达阈值、折后低于起送额 ⇒ 必须收单（按折前判定）', async ({ page }) => {
     const token = await ensureLogin(page)
-    const promos = await call(page, '/web', { action: 'getPromotions', adminKey: token, payload: {} })
+    const promos = await call(page, '/web', { action: 'getPromotions', adminKey: token, payload: {} }, BUCKET)
     expect(promos.code).toBe(0)
     const tier = (promos.data || []).find((p) => p.enabled && p.threshold === 8)
     expect(tier, '本用例依赖 --fixture=promotions 注入的「满 8 减 5」档；没有它这份 spec 就跑错了面').toBeTruthy()
@@ -138,7 +125,7 @@ test.describe('满减档位（夹具面：--fixture=promotions）', () => {
     const r = await call(page, '/pub', {
       action: 'createOrder',
       payload: { roomNumber: 'R-PROMO-1', items: [{ productId: 'p001', quantity: 4 }], wechat: 'tester' },
-    })
+    }, BUCKET)
     // 折前 10.64 >= 8、折后 5.64 < 6 —— 收单即证明按折前判
     expect(r.code, '折前已过起送额却被拒 ⇒ 起送判定用了折后金额（' + (r.errorCode || r.message) + '）').toBe(0)
     expect(Number(r.data.discountAmount), '满减没生效').toBe(5)
@@ -149,7 +136,7 @@ test.describe('满减档位（夹具面：--fixture=promotions）', () => {
 test.describe('库存不变式（守卫式扣减 + 流水可追溯）', () => {
   test('不限售商品不能直接调库存（stock=-1 没有账面）', async ({ page }) => {
     const token = await ensureLogin(page)
-    const r = await call(page, '/web', { action: 'adjustStock', adminKey: token, payload: { productId: 'p001', delta: 5 } })
+    const r = await call(page, '/web', { action: 'adjustStock', adminKey: token, payload: { productId: 'p001', delta: 5 } }, BUCKET)
     expect(r.code).toBe(-1)
     expect(r.errorCode).toBe('stock_untracked')
   })
@@ -157,11 +144,11 @@ test.describe('库存不变式（守卫式扣减 + 流水可追溯）', () => {
   test('把商品改成有限库存后：下单占用 → 取消回补 → 流水与当前值对得上', async ({ page }) => {
     const token = await ensureLogin(page)
     // 1) 给它上账：先把 stock 从 -1 改成 10（走商品编辑的 updateProduct）
-    const upd = await call(page, '/web', { action: 'updateProduct', adminKey: token, payload: { productId: 'p001', stock: 10 } })
+    const upd = await call(page, '/web', { action: 'updateProduct', adminKey: token, payload: { productId: 'p001', stock: 10 } }, BUCKET)
     expect(upd.code, `updateProduct 失败：${upd.errorCode || upd.message}`).toBe(0)
 
     const readStock = async () => {
-      const r = await call(page, '/web', { action: 'getProducts', adminKey: token, payload: {} })
+      const r = await call(page, '/web', { action: 'getProducts', adminKey: token, payload: {} }, BUCKET)
       return (r.data || []).find((p) => p._id === 'p001')?.stock
     };
     expect(await readStock()).toBe(10)
@@ -172,17 +159,17 @@ test.describe('库存不变式（守卫式扣减 + 流水可追溯）', () => {
       // 数量必须让小计过起送额（2.66 × 3 = 7.98 ≥ 6.00）；写成 2 件会被 below_min_delivery 挡住，
       // 那不是库存逻辑的问题，是本用例自己没算门槛。
       payload: { roomNumber: 'R-STOCK-1', items: [{ productId: 'p001', quantity: 3 }], wechat: 'tester' },
-    })
+    }, BUCKET)
     expect(order.code, `下单失败：${order.errorCode || order.message}`).toBe(0)
     expect(await readStock(), '下单没扣库存').toBe(7)
 
     // 3) 取消 ⇒ 回补
-    const cancel = await call(page, '/web', { action: 'updateOrderStatus', adminKey: token, payload: { orderId: order.data.id, status: 'cancelled' } })
+    const cancel = await call(page, '/web', { action: 'updateOrderStatus', adminKey: token, payload: { orderId: order.data.id, status: 'cancelled' } }, BUCKET)
     expect(cancel.code, `取消失败：${cancel.errorCode || cancel.message}`).toBe(0)
     expect(await readStock(), '取消没回补库存').toBe(10)
 
     // 4) 流水：占用 -3 与释放 +3 各一条，且 SUM(delta) == 当前值 − 初始值
-    const mv = await call(page, '/web', { action: 'getStockMovements', adminKey: token, payload: { productId: 'p001' } })
+    const mv = await call(page, '/web', { action: 'getStockMovements', adminKey: token, payload: { productId: 'p001' } }, BUCKET)
     expect(mv.code).toBe(0)
     // 分页信封是 { items, total, limit, offset } —— 不是裸数组（第一版按数组写，rows.length 是 undefined，
     // 报出来的是"Matcher error: received value must be a number"，把"读错了字段"演成"流水缺失"）。
@@ -198,14 +185,14 @@ test.describe('库存不变式（守卫式扣减 + 流水可追溯）', () => {
 
   test('库存不足时下单被拒，且库存不动（守卫式扣减不留半成品）', async ({ page }) => {
     const token = await ensureLogin(page)
-    await call(page, '/web', { action: 'updateProduct', adminKey: token, payload: { productId: 'p002', stock: 1 } })
+    await call(page, '/web', { action: 'updateProduct', adminKey: token, payload: { productId: 'p002', stock: 1 } }, BUCKET)
     const r = await call(page, '/pub', {
       action: 'createOrder',
       payload: { roomNumber: 'R-STOCK-2', items: [{ productId: 'p002', quantity: 3 }], wechat: 'tester' },
-    })
+    }, BUCKET)
     expect(r.code).toBe(-1)
     expect(r.errorCode).toBe('stock_insufficient')
-    const prods = await call(page, '/web', { action: 'getProducts', adminKey: token, payload: {} })
+    const prods = await call(page, '/web', { action: 'getProducts', adminKey: token, payload: {} }, BUCKET)
     const p2 = (prods.data || []).find((p) => p._id === 'p002');
     expect(p2.stock, '被拒的单扣了库存').toBe(1)
   })
