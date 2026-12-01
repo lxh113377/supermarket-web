@@ -33,9 +33,15 @@ const MEASURE_WITH_TOOL = '## 6. 证据与时刻\n\n| 主张 | 取证 |\n|---|--
 /** 临时夹具目录建在 node_modules 下：外层工作树有 40+ 条"根目录不得留散件"的看守，别去碰它。 */
 const tmpDir = () => mkdtempSync(join(ROOT, 'node_modules', '.tmp-delivclaims-'))
 const writeFix = (dir, files) => { for (const [n, t] of Object.entries(files)) writeFileSync(join(dir, n), t, 'utf8'); return dir }
-const runCli = (args, env = {}) => {
-  const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: 60_000, env: { ...process.env, ...env } })
-  return assertCliRan(r, { label: `check-delivery-claims ${args.join(' ')}`, budgetMs: 60_000 })
+/**
+ * 第 95 轮：预算改成**可按腿给**。一手起因：全量 `npx vitest run`（并行负载）下
+ * 「真实面」那条腿 60s 预算被撞破 ⇒ `status=null` ⇒ 记成 1 failed，而单跑同一条腿 30.5s 绿。
+ * 这就是 cliLeg 注释里写的那种"没跑成被当成判据结论"。`真实面` 要读整棵 deliverables 并逐条
+ * 做 git sha 解析（三十秒量级），必须给足预算；改的是**尺的刻度**，不是判据本身。
+ */
+const runCli = (args, env = {}, budgetMs = 60_000) => {
+  const r = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', timeout: budgetMs, env: { ...process.env, ...env } })
+  return assertCliRan(r, { label: `check-delivery-claims ${args.join(' ')}`, budgetMs })
 }
 
 /**
@@ -192,7 +198,8 @@ describe('CLI：三档退出码与注入演习都实测（只 import 纯函数 �
     }
   })
   it('真实面：本机能观测到就必须真观测到（UNVERIFIED 不是本地该走的路径）', () => {
-    const r = runCli([])
+    // 实测量级：单跑 30.5s、全量并行负载下 >60s（会撞破默认预算）⇒ 给 150s 显式预算。
+    const r = runCli([], {}, 150_000)
     const out = String(r.stdout) + String(r.stderr)
     // CI 只检出代码仓 ⇒ 那里合法地走 UNVERIFIED；本机必须拿到计数，否则这条尺一直在"没判"。
     expect(out).toMatch(/matched=\d+ mismatched=\d+|UNVERIFIED/)

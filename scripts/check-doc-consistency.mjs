@@ -143,6 +143,61 @@ for (const file of ['README.md', 'docs/ARCHITECTURE.md']) {
   }
 }
 
+// ── 断言 F：ARCHITECTURE.md 的结构型数字（第 95 轮补，治"漂了两个月没人发现"）──
+// 一手动因（本轮实测）：该文件的 §1/§4/§5 写着 `10 张表` / `7 表 + 13 索引` / `11 路由` /
+// `95KB-11KB-90KB` / `73 模块`，而代码早就是 13 表 / 17 索引 / 14 路由 / 100-30-300KB / 101 模块。
+// 上面 A–E 五组**没有一条覆盖它们** —— 所以不是"写错了"，是"没有任何东西守着它"。
+// 本组只收**可静态派生**的事实（铁律 2）：解析源文件当场算，脚本里不抄第二份常量。
+const ARCH = 'docs/ARCHITECTURE.md'
+if (existsSync(join(ROOT, ARCH))) {
+  const arch = read(ARCH)
+
+  // F1 表与索引：真相源 db/schema.sql
+  const schema = read('db/schema.sql')
+  const tableN = (schema.match(/CREATE\s+TABLE\b/gi) || []).length
+  const indexN = (schema.match(/CREATE\s+(?:UNIQUE\s+)?INDEX\b/gi) || []).length
+  // 文档里有两处写表数（mermaid 图 + §4），都要对得上；一处都不能漏。
+  const tableClaims = [...arch.matchAll(/(\d+)\s*张表/g)].map((m) => Number(m[1]))
+  const indexClaim = /(\d+)\s*表\s*\+\s*(\d+)\s*索引/.exec(arch)
+  if (!tableClaims.length) problems.push('表数：' + ARCH + ' 里找不到「N 张表」表述 ⇒ 该事实不再对账')
+  else if (tableClaims.some((n) => n !== tableN)) {
+    problems.push('表数：' + ARCH + ' 写的是 ' + tableClaims.join('/') + '，schema.sql 实测 ' + tableN)
+  } else ok.push('SQLite 表数 = ' + tableN)
+  if (!indexClaim) problems.push('索引数：' + ARCH + ' 里找不到「N 表 + M 索引」表述 ⇒ 该事实不再对账')
+  else {
+    if (Number(indexClaim[1]) !== tableN) problems.push('索引行表数：' + ARCH + ' 写 ' + indexClaim[1] + '，schema.sql 实测 ' + tableN)
+    if (Number(indexClaim[2]) !== indexN) problems.push('索引数：' + ARCH + ' 写 ' + indexClaim[2] + '，schema.sql 实测 ' + indexN)
+  }
+
+  // F2 路由数：真相源 src/App.tsx 的 <Route>
+  const appSrc = read('src/App.tsx')
+  const routeN = (appSrc.match(/<Route\b/g) || []).length
+  const routeClaim = /(\d+)\s*路由全\s*`?lazy/.exec(arch)
+  if (!routeClaim) problems.push('路由数：' + ARCH + ' 里找不到「N 路由全 lazy()」表述 ⇒ 该事实不再对账')
+  else if (Number(routeClaim[1]) !== routeN) problems.push('路由数：' + ARCH + ' 写 ' + routeClaim[1] + '，App.tsx 实测 ' + routeN)
+  else ok.push('路由数 = ' + routeN)
+
+  // F3 体积预算：真相源 scripts/check-bundle-size.mjs 的 BUDGET（KB 口径，脚本里是字节）
+  const sizeSrc = read('scripts/check-bundle-size.mjs')
+  const kb = (k) => {
+    const m = new RegExp('\\b' + k + '\\s*:\\s*(\\d+)\\s*\\*\\s*1024').exec(sizeSrc)
+    return m ? Number(m[1]) : null
+  }
+  const budget = { js: kb('firstLoadJs'), css: kb('firstLoadCss'), chunk: kb('largestChunk') }
+  const budgetClaim = /首屏 JS ≤(\d+)KB \/ CSS ≤(\d+)KB \/ 单 chunk ≤(\d+)KB/.exec(arch)
+  if (!budgetClaim) problems.push('体积预算：' + ARCH + ' 里找不到「首屏 JS ≤NKB / CSS ≤NKB / 单 chunk ≤NKB」表述 ⇒ 该事实不再对账')
+  else {
+    const pairs = [['首屏 JS', Number(budgetClaim[1]), budget.js], ['首屏 CSS', Number(budgetClaim[2]), budget.css], ['单 chunk', Number(budgetClaim[3]), budget.chunk]]
+    for (const [name, declared, actual] of pairs) {
+      if (actual === null) problems.push('体积预算：check-bundle-size.mjs 里读不到 ' + name + ' 的预算常量 ⇒ 无法对账，不折算成通过')
+      else if (declared !== actual) problems.push('体积预算（' + name + '）：' + ARCH + ' 写 ≤' + declared + 'KB，脚本实测 ' + actual + 'KB')
+      else ok.push('体积预算（' + name + '）= ' + actual + 'KB')
+    }
+  }
+} else {
+  problems.push('架构文档缺席：' + ARCH + ' 不在盘面（本组判据因此无对象可判，这不是"通过"）')
+}
+
 // ── 断言 E：权威文档 `HANDOFF.md` 的单测文件数与实测戳（第六十八轮）──────────
 // 为什么不把 'HANDOFF.md' 直接塞进上面 A/B/D 的循环：`expectEq` 在**句式匹配不到时 also 判红**
 // （口径变更须同步文档），而 HANDOFF 没有「管理 N action」这种句式 ⇒ 追加进循环 = 立刻假红。

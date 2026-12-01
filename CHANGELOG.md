@@ -1,5 +1,10 @@
 ## [未发布]
 
+- **架构文档全量对账 + 给它上机器判据（第 95 轮）**：`docs/ARCHITECTURE.md` 的 `10 张表 / 11 路由 / 45 文件 313 用例 / 57-53-50-59 / 102 断言 / 95KB-11KB-90KB / 8 用例` 全部与代码脱钩（实测 13 表 / 14 路由 / 154 文件 2,200 用例 / 79-72-74-80 / 212 断言 / 100KB-30KB-300KB / 26+9 用例），漂了两个月 —— **根因不是写错，是这些数字一个都没被门禁判过**（`check-doc-consistency` 的 A–E 五组只覆盖 action 数、覆盖率阈值、单测文件数与实测戳）。
+  处置：① 把 §1/§2/§3/§4/§5 里所有手写数字换成现算值并写明来源；② 新增判据 F 组，把**可静态派生**的三类结构数字接进阻断链 —— 表/索引 ← `db/schema.sql`、路由数 ← `src/App.tsx` 的 `<Route>`、体积预算 ← `check-bundle-size.mjs` 的 `BUDGET`（含「表述消失也判红」，不许靠删句子逃掉）。
+  反向验证 `tests/docConsistency.test.js` 6 条：对照组全绿 + 四个变异（路由写 11 / 表索引写回旧值 / 预算写回旧值 / 删掉表述 / 预算常量改名）各自只点红对应那条，且「真相源读不到」判「无法对账」而不是折算通过。
+- **修一条真实的 CLI 腿超时假红**：全量 `vitest` 并行负载下 `deliveryClaims` 的「真实面」腿撞破 60s 预算 ⇒ `status=null` 被记成 1 failed，而单跑同腿 30.5s 绿。按 `cliLeg` 既有口径给它显式 150s 预算（尺的刻度，不是判据）。全量现 **155 文件 2,218 用例全绿**。
+
 - **管理端会话改短时令牌（P1-8 收口，第 95 轮）**：`src/api/client.ts` 原先把**管理密钥原文**写进 `sessionStorage.sm_admin_key`，`AdminGuard` 每次刷新还拿它打 `verifyKey` —— 任一处 XSS 即得**永久主密钥**（ADMIN_KEY 按铁律永不轮换）。改法：① `login` 由服务端签发 `v1.<base64url(payload)>.<hmac-sha256>`，payload 只含 `{role,iat,exp}`，默认 **12h**；签名密钥 `SESSION_SECRET`（新增可选 secret），**缺省回退 ADMIN_KEY** ⇒ 存量部署零配置；② 前端只存令牌到 `sm_admin_session`，密钥原文用完即弃、不落任何存储，遗留的 `sm_admin_key` 主动清除；③ 服务端 `resolveRoleAsync` 先验令牌、验不过再回落密钥原文 ⇒ 旧客户端与旧 `.dev.vars` 零迁移；④ 形状不对/签名不符/过期一律回落密钥比对并最终拒绝（fail-closed，绝不折成默认角色）。
   判据：新增 `tests/adminSessionToken.test.js` 10 条 —— 篡改 payload 的 role 必须验签失败（证明 HMAC 覆盖 payload）、过期必须 null、换 `SESSION_SECRET` 旧令牌立刻失效、接线断言（login 真签发 / 令牌真过鉴权 / 篡改真被拒）；前端补 3 条（原文不落存储、旧部署只留内存、遗留键被清除）。`verify:response` 因 login 新增 `data.token` 已 `--write` 入册。
   回滚 = 还原 `functions/lib/security.js` 令牌三函数与 `backend.js` 同步鉴权、`client.ts` 回到原文存储、删该夹具。无数据迁移。

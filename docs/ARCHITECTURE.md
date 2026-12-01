@@ -1,6 +1,9 @@
 # 架构文档（ARCHITECTURE.md）
 
-> 更新：2026-09-24 ｜ 读者：接手本项目的工程师 / AI agent。
+> 更新：2026-12-02（第 95 轮全量对账） ｜ 读者：接手本项目的工程师 / AI agent。
+> 本轮把 §1/§2/§3/§4/§5 里所有手写数字换成**现算值**并逐条写明来源（schema 表/索引数、路由数、action 数、单测文件/用例数、覆盖率棘轮、体积预算、e2e 用例数、模块数与断言数）。
+> 教训（本文件此前的形态）：§1/§4/§5 里的表数、路由数、单测文件与用例数、覆盖率棘轮、断言数、体积预算、e2e 用例数**没有一个被门禁判过**，于是漂了整整两个月没人发现（旧值为 10/11/45·313/57-53-50-59/102/95·11·90/8，现算值见各节）。
+> 第 95 轮已把这些**结构型数字**接进 `scripts/check-doc-consistency.mjs` 的 F 组（表/索引 ← `db/schema.sql`、路由 ← `src/App.tsx`、体积预算 ← `check-bundle-size.mjs` 的 BUDGET），改代码不跟文档即判红。
 > 部署操作红线与权威清单不在本文（见根 `AGENTS.md` 薄指针 → `chaoshi-web-deploy` skill）。
 > 本文与代码不符时，以代码 + `docs/api-contract.json`（机器生成）为准，并请回改本文。
 
@@ -14,10 +17,10 @@ flowchart LR
   subgraph Cloudflare
     P[Pages<br/>supermarket-web.pages.dev<br/>静态管理后台 + 顾客端镜像]
     F[Pages Functions<br/>/web 管理 35 action<br/>/pub 公开 9 action<br/>/_health 探活]
-    D[(D1 SQLite 10 张表<br/>products/orders/reviews/<br/>submissions/stock_movements/<br/>categories/security_events/<br/>rate_limits/ai_calls/<br/>schema_migrations)]
+    D[(D1 SQLite 13 张表<br/>products/orders/reviews/<br/>submissions/stock_movements/<br/>categories/security_events/<br/>rate_limits/ai_calls/<br/>schema_migrations)]
     KV[(Workers KV<br/>限流桶 + 60s 只读缓存)]
   end
-  A[管理后台<br/>/#/admin 双密钥角色] -->|adminKey 会话| F
+  A[管理后台<br/>/#/admin 双密钥角色] -->|短时令牌 v1.*（12h）| F
   C1 -->|跨源 POST /pub| F
   P --- F
   F --> D
@@ -31,7 +34,7 @@ flowchart LR
 
 | 层 | 位置 | 职责与关键决策 |
 |---|---|---|
-| 路由 | `App.tsx` + `routeLoaders.ts` | HashRouter；11 路由全 `lazy()`；hover 150ms + 空闲预取（`prefetchBus.ts` 单总线，防路由↔页面循环依赖） |
+| 路由 | `App.tsx` + `routeLoaders.ts` | HashRouter；14 路由全 `lazy()`（`App.tsx` 实测 14 个 `lazy()` / 14 个 `<Route>`）；hover 150ms + 空闲预取（`prefetchBus.ts` 单总线，防路由↔页面循环依赖） |
 | API 层 | `api/client.ts` | `adminCall`（/web，带会话密钥）/ `publicCall`（/pub，免密钥）二分；超时 15s（AI 30s）；端点选择由**调用方语义**决定，前端不维护 action 白名单（信任边界唯一在后端 `PUBLIC_ACTIONS`） |
 | 数据门面 | `db/*.ts` + `db.ts` | 云端/本地双实现统一出口；管理端**读取失败显式抛错禁静默回退本地**（防后端故障伪装成空态）；顾客 `createOrder` 失败降级本地是刻意设计（不丢单） |
 | 本地存储 | `localStore.ts` | localStorage 模拟全业务（演示模式 / 下单兜底）；商品读写带浅拷贝防缓存污染 |
@@ -46,7 +49,8 @@ flowchart LR
 web.js → handleAdmin        pub.js → handlePublic（PUBLIC_ACTIONS 白名单外全拒）
 functions/lib/
   backend.js   调度层：鉴权 → 角色(readonly 拦 ADMIN_WRITE_ACTIONS) → 限流 → action switch → 写失效 → 审计
-  security.js  常量时间密钥比较 / KV→D1 降级限流四档 / CORS 精确回显 / 图片 scheme 白名单 / 审计(SHA-256 指纹)
+  security.js  常量时间密钥比较 + 短时令牌(HMAC-SHA256, 默认 12h) / KV→D1 降级限流四档 /
+               CORS 精确回显 / 图片 scheme 白名单 / 审计(SHA-256 指纹)
   db.js        D1 JSON 列编解码 / 白名单 insert / genId（o_/p_ + 时间戳base36+随机）
   cache.js     KV 60s 只读缓存 + invalidate{PublicCatalog,Dashboard,AiAdvice}
   actions/     products / orders / reviews / submissions / stats / ai 按域拆分
@@ -66,7 +70,7 @@ functions/lib/
 
 ## 4. 数据层（db/）
 
-- `schema.sql`：7 表 + 13 索引（`db/` 内迁移文件按时间序，D1 用 `wrangler d1 execute` 应用——走 `chaoshi-web-deploy` skill）。
+- `schema.sql`：13 表 + 17 索引（`db/` 内迁移文件按时间序，D1 用 `wrangler d1 execute` 应用——走 `chaoshi-web-deploy` skill）。
 - 数组/对象字段以 JSON 文本存（`items`/`images`/`subcategories`），读写经 `db.js` jparse/jstringify。
 - **库存（2026-09-24 已实现，对标 C1）**：`products.stock INTEGER DEFAULT -1`（-1=不限售）；下单即占用（守卫式条件 UPDATE 防并发超卖，同请求失败补偿回补）；取消/删除进行中单回补、completed 视为消耗、误取消恢复重新占用；迁移 `db/migrate-stock.sql`，**顺序铁律：先 `--remote` 迁移、后部署引用 stock 的代码**。
 
@@ -76,16 +80,16 @@ functions/lib/
 |---|---|---|
 | 密钥扫描 | `scan-secrets.mjs` | 明文密钥入库（pre-commit 也跑） |
 | lint | `oxlint --max-warnings 0` | 0 容忍（warning 也算失败） |
-| 循环依赖 | `check-import-cycles.mjs` | 8 扩展名全扫描，实测 73 模块 0 环（曾因只扫 .js 静默假通过） |
-| 契约漂移 | `api-contract.mjs` | action 集合/写标记/白名单三方对账（/web 31 + /pub 8） |
+| 循环依赖 | `check-import-cycles.mjs` | 8 扩展名全扫描，实测 101 模块 0 环（曾因只扫 .js 静默假通过） |
+| 契约漂移 | `api-contract.mjs` | action 集合/写标记/白名单三方对账（/web 35 + /pub 9） |
 | schema 漂移 | `check-schema-drift.mjs`（`verify:schema`） | 迁移引入的表/索引/列必须在 `schema.sql` 就位 |
 | 类型 | 双 tsconfig（前端 + functions） | TS 7 strict 0 错 |
-| 单测 | vitest（45 文件 313 用例）+ coverage(v8) | 组件/域逻辑/前后端 parity；阈值棘轮 57/53/50/59（只升不降） |
-| 后端契约 | `verify-backend.mjs`（node:sqlite 模拟 D1） | 102 断言：鉴权/限流/状态机/审计/写失效 + 每 action SQL 语句峰值基线（`docs/sql-baseline.json`） |
+| 单测 | vitest（155 文件 2,200 用例）+ coverage(v8) | 组件/域逻辑/前后端 parity；阈值棘轮 79/72/74/80（只升不降） |
+| 后端契约 | `verify-backend.mjs`（node:sqlite 模拟 D1） | 212 断言：鉴权/限流/状态机/审计/写失效 + 每 action SQL 语句峰值基线（`docs/sql-baseline.json`） |
 | 依赖 license | `check-licenses.mjs` | 生产树 GPL/LGPL/AGPL/SSPL/Elastic 与未知许可一律拦 |
 | CHANGELOG | `check-changelog.mjs` | 触及 `src\|functions` 却没写变更记录 → 红（`--relaxed` 留 warning 逃生门） |
-| 体积 | `check-bundle-size.mjs` | 首屏 JS ≤95KB / CSS ≤11KB / 单 chunk ≤90KB（gzip 预算，实测 86.4/8.8/66.0） |
-| e2e | playwright（8 用例，演示模式） | 下单链路 + 管理端流转 |
+| 体积 | `check-bundle-size.mjs` | 首屏 JS ≤100KB / CSS ≤30KB / 单 chunk ≤300KB（gzip 预算，实测 95.3/28.7/66.0） |
+| e2e | playwright（演示模式 26 用例 + 假桩后端 9 用例） | 下单链路 + 管理端流转 + 云端模式看板/取数链 |
 | 部署 | CI 六步 + 双端发布 + 冒烟 + 失败回滚 + 每日探活 | 见 `.github/workflows/` |
 
 ## 6. 已知取舍与演化路线
