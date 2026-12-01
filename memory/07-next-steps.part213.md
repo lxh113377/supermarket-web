@@ -31,3 +31,5 @@
   早于第 93 轮的四处首屏改动，且今日同类读数均在这些线内 ⇒ 不构成"现在的站点慢"。
 - **处置**：不改线（改线＝拿单批中位数骗自己）、不查因（没有稳定越线的对象可查）；
   把本表作为"已复核"的凭据。复算：`npm run collect:live-perf -- --run --batch r94x` + `npm run report:live-perf`。
+
+> echarts 5.6→6.1 的实测权衡与分项预算处置 → `07-next-steps.part214.md`。
