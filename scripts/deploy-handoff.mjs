@@ -9,7 +9,28 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }).trim();
 
 const head = git('rev-parse', 'HEAD').slice(0, 7);
-const live = process.argv[2] || '';
+
+/**
+ * 线上 sha 的来源优先级：
+ *   ① 显式参数（CI / 手工指定，确定性最强）；
+ *   ② 从 check-live-shape --json 的 L3 detail 里解析（不重复发网络请求，借既有判据的取数面）；
+ *   ③ 都没有 ⇒ rc=2，不猜。
+ * 为什么复用 check-live-shape 而不是自己 fetch：同一事实只许一处取数（one-fact-one-source），
+ * 自己再 fetch 一遍就要处理超时/代理/注入夹具，而且可能与主判据读到不同的瞬间。
+ */
+function liveFromShape() {
+  try {
+    const out = execFileSync(process.execPath, [join(root, 'scripts', 'check-live-shape.mjs'), '--json'], {
+      cwd: root, encoding: 'utf8', timeout: 30_000, maxBuffer: 4 * 1024 * 1024,
+    });
+    const j = JSON.parse(out);
+    const l3 = (j.rows || []).find((r) => r.id === 'L3');
+    const m = /deploy=([0-9a-f]{7,40})/.exec(l3?.detail || '');
+    return m ? m[1] : '';
+  } catch { return ''; }
+}
+
+const live = process.argv[2] || liveFromShape();
 if (!/^[0-9a-f]{7,40}$/.test(live)) {
   console.error('[deploy-handoff] 环境不满足：需一个线上 sha 参数（从 /_health 的 deploy 字段读）。');
   process.exit(2);

@@ -1,5 +1,7 @@
 ## [未发布]
 
+- **交接清单自动取线上 sha（第九十五轮续）**：上一版 `deploy-handoff` 要手抄线上 sha，交接时容易拿旧值。本轮改成**复用 `check-live-shape --json` 的 L3 detail** 自动解析 `deploy=<sha>` —— 同一事实只许一处取数，自己再 fetch 一遍就要处理超时/代理/夹具，且可能与主判据读到不同瞬间。无参即可生成，落后数从手抄的 58 自动更新到实测 60。新增一致性判据：清单里的落后数必须等于 git 实算，交接不会拿到过期数字。`cli-entrypoints` G9 标签随实现改为 `wrangler`（不再直接写文件而是 spawn 既有判据）。⚠️ 第五次整文件重写截断 CHANGELOG，又被结构地板当场拦下，恢复后改 edit。
+
 - **部署卡点交接清单（第九十五轮续）**：线上 `/_health` 回 `deploy=1a836c3`，本地 HEAD=`60ed43c` ⇒ **落后 58 个提交**，其中三条用户可感知：短时令牌（密钥原文不再进浏览器）、首屏壳 FCP 1948→516ms、路由预载 + 400w 图。**这不是「只有判据没上线」**，以前当纯外务拖着是低估了。CI 只有 `CLOUDFLARE_API_TOKEN` 一条 Cloudflare 凭据路径，缺 **Pages:Edit** ⇒ `Authentication error [code: 10000]`；runbook 禁止加 `continue-on-error`、拆 `deploy.needs`、本地裸跑 wrangler、触发公开仓造成半发布。
   替代通道确实没有不副作用的。新增 `scripts/deploy-handoff.mjs`：**不碰凭据、不绕门禁**，只把凭据持有者的一次性动作（补权限 → 更新 Secret → 重跑 deploy → 验 `_health` 字段）与**机器复算**的落后量写成 `docs/deploy-handoff.md`。三腿自证：无参 rc=2（不猜线上 sha）、本地不存在的 sha rc=2（不算落后量）、有效 sha rc=0 且清单含机器复算数字。
   ⚠️ **第四次整文件重写截断，这次被结构地板判据当场拦下** —— 写 CHANGELOG 时又把 235 个 `###` 砍到 5 个（212 行）。判据同时报「标题只有 5 个，地板 235」和「只有 212 行，地板 6000」，**没让坏文件进提交**。从 git object 恢复后改 `edit` 精确插入。这证明判据有用，但我犯同一个错已经四次了。
