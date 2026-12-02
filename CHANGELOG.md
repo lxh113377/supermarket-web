@@ -1,5 +1,10 @@
 ## [未发布]
 
+- **覆盖登记册加双棘轮（第 95 轮续）**：上一轮的登记册只做「对账」，不管数量漂移 —— 删一个用例或把难验的 action 挪进 `excluded`，账面照样绿。本轮加两个**方向相反**的地板，写在 `docs/e2e-action-coverage.md` 的「棘轮」节（判据直接读，不是说明文字）：**覆盖地板 28**（`covered` + `covered-by-ui`，只许升）、**排除上限 9**（只许降）。
+  为什么两个方向都要钉：覆盖数下降是最安静的退化（删用例挪 action 都能让对账通过）；排除数上升则让「排除」变成「暂时不想验」的垃圾桶。改这两个数的代价是显式的 —— 它们只在这份文件里，动一下就是一次可见提交。与 `vite.config.js` 的覆盖率阈值同一个路子（Vendure 的 reset-coverage-thresholds 做法）。
+  三条变异各自精确点红：地板抬高 30 ⇒「覆盖数 28 < 地板 30」；上限调低 5 ⇒「排除数 9 > 上限 5」；**把两行棘轮声明删掉** ⇒「棘轮空转（比没有棘轮更糟：账面像有闸）」。第三条是这条设计的关键：没有它，删掉声明就等于悄悄关掉闸门。
+  接线确认：棘轮随 `npm test` 执行，而 `verify` 链末段就含 `npm test` ⇒ CI 的 gates job 自然覆盖，无需额外挂载。
+
 - **e2e-real action 覆盖登记册 + CRUD 补齐（第 95 轮续）**：上一轮盘点发现 37 个 action 只有 11 个进过真后端验收。本轮把这笔账**记成机器可查的登记册** `docs/e2e-action-coverage.md`，三档：`covered` / `covered-by-ui` / `excluded`，**每个 action 必须挂一处**。判据 `tests/actionCoverage.test.js` 四条守着：双向对账（新增 action 不登记即红，幽灵登记也红）/ covered 必须在 spec 里找得到 `action: '<名>'` 字面量 / excluded 必须写理由且指向别处守卫面 / 三档互斥。
   新增 `crud-coverage.spec.ts` 8 条把最要紧的几个补上：`createProduct`→公开列表可见→`deleteProduct` 消失（真值面，不信回执）、`batchUpdateProducts` 批改生效 + **超限明确拒绝不静默截断**、submissions 全生命周期（建/读/改态/删）+ 改不存在必须 `submission_not_found`、`getSubmissionImages` 查不到报错**而不是返回空数组**、`getDashboardStats` 五张图数据源字段齐备（缺一个就静默空白）、`getEventLog` 缺 orderId 明确报错**而不是返回空时间线**、管理端点从 `/pub` 打必须 `action_not_public`。
   excluded 六组都指向别处已有机器面：`aiChat`/`aiAdvice`（要 Dify 上游，离线桩无网）、`seedReviews`（运维命令，跑完写多行与短命库冲突）、`recalculateOrders`（全表分批写，验空表循环没意义）、`deleteOrder`/`batchDeleteProducts`（与已验的删除路径共用 `releaseStock`）、`addReview`/`addPublicReview`（`verify:backend` 有逐字段白名单断言）、`stalePendingReport`（只读无副作用）。

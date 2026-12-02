@@ -15,6 +15,14 @@ const CONTRACT = join(ROOT, 'docs', 'api-contract.json')
 const E2E_DIR = join(ROOT, 'tests', 'e2e-real')
 
 /** 解析登记册三张表的数据行：| `action` | … | （跳过表头与分隔行）。 */
+/** 读棘轮地板/上限（写在 \`## 棘轮\` 节里，是判据输入不是说明文字）。 */
+function parseRatchet(md) {
+  const sec = md.split(/^## /m).find((s) => s.startsWith('棘轮')) || ''
+  const floor = /覆盖地板\*{0,2}[：:]\s*(\d+)/.exec(sec)
+  const cap = /排除上限\*{0,2}[：:]\s*(\d+)/.exec(sec)
+  return { floor: floor ? Number(floor[1]) : null, cap: cap ? Number(cap[1]) : null }
+}
+
 function parseRegistry(md) {
   const out = { covered: [], coveredByUi: [], excluded: [] }
   let section = ''
@@ -77,6 +85,28 @@ describe('e2e-real action 覆盖登记册', () => {
     }
     expect(bad, bad.join(' ; ')).toEqual([])
   });
+
+  it('棘轮：覆盖地板只许升、排除上限只许降（两个方向都钉住）', () => {
+    const r = parseRatchet(readFileSync(REGISTRY, 'utf8'))
+    expect(r.floor, '登记册里没有「覆盖地板：N」这行 ⇒ 棘轮空转（比没有棘轮更糟：账面像有闸）').not.toBeNull()
+    expect(r.cap, '登记册里没有「排除上限：N」这行 ⇒ 棘轮空转').not.toBeNull()
+
+    const coveredCount = reg.covered.length + reg.coveredByUi.length
+    const excludedCount = reg.excluded.length
+
+    // 覆盖地板：实际覆盖数必须 >= 地板。掉下去要么是删了用例，要么是 action 被挪走了 ——
+    // 两种都该显式改这个数并说明，而不是让账面安静地通过。
+    expect(coveredCount,
+      `覆盖数 ${coveredCount} < 地板 ${r.floor} ⇒ 有人把用例删了或把 action 挪走了。` +
+      '如果是有意的，把「覆盖地板」改成新值并在这里说明理由。'
+    ).toBeGreaterThanOrEqual(r.floor)
+
+    // 排除上限：实际排除数必须 <= 上限。超了就是"把难验的挪进 excluded 换绿"。
+    expect(excludedCount,
+      `排除数 ${excludedCount} > 上限 ${r.cap} ⇒ 有东西被挪进 excluded 换绿了。` +
+      '要真排除就先证明它确实没有用户可感的失败形态，再把上限调高并写理由 —— 一次可见的提交。'
+    ).toBeLessThanOrEqual(r.cap)
+  })
 
   it('三档互斥：同一个 action 不许同时出现在两档', () => {
     const seen = new Map()
