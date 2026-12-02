@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { call, bucketOf } from './lib'
+import { call, bucketOf, loginVia } from './lib'
 
 const BUCKET = bucketOf('business_chain')
 
@@ -19,19 +19,6 @@ const BUCKET = bucketOf('business_chain')
 
 const KEY = 'local-real-stub-key'
 
-/** 在页面上下文里 POST /web 或 /pub —— 请求真的从浏览器发出（origin/CORS/编码全真）。 */
-
-async function login(page: Page): Promise<string> {
-  await page.goto('/#/admin')
-  const input = page.getByLabel('管理密钥')
-  await expect(input).toBeVisible()
-  await input.fill(KEY)
-  await page.getByRole('button', { name: '进入后台' }).click()
-  await expect(page.getByRole('tab', { name: '商品' })).toBeVisible()
-  const token = await page.evaluate(() => sessionStorage.getItem('sm_admin_session') || '')
-  expect(token.startsWith('v1.')).toBe(true)
-  return token
-}
 
 /**
  * 取管理令牌：本文件内只真登一次，其余复用。
@@ -43,7 +30,9 @@ async function login(page: Page): Promise<string> {
 let cachedToken = ''
 async function ensureLogin(page: Page): Promise<string> {
   if (cachedToken) return cachedToken
-  cachedToken = await login(page)
+  // 走 API 直调（能带 CF-Connecting-IP）而不是 UI 表单（导航请求带不上）——
+  // 理由见 lib.ts 的 loginVia 注释：表单登录会让所有 spec 挤进同一个限流桶。
+  cachedToken = await loginVia(page, BUCKET, KEY)
   return cachedToken
 }
 

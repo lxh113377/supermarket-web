@@ -15,7 +15,8 @@ const KEY = 'local-real-stub-key'
 
 // 本文件的登录走真实表单（不是 API 直调），所以桶要靠给页面的所有 /web 请求注入请求头实现。
 // 不这么做的话它与另两个 spec 共用默认桶，一起跑就撞 rate:login（60s/5 次）。
-const BUCKET = '127.0.0.201'
+// 桶键与 lib.ts 的 BUCKETS 保持同一套编号（见那里的说明：显式分配，不用散列）
+const BUCKET = '127.0.0.37'
 
 test.beforeEach(async ({ page }) => {
   await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': BUCKET })

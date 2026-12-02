@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { call, bucketOf } from './lib'
+import { call, bucketOf, loginVia } from './lib'
 
 const BUCKET = bucketOf('excluded_pressure')
 const KEY = 'local-real-stub-key'
@@ -18,14 +18,9 @@ const KEY = 'local-real-stub-key'
 let cached = ''
 async function ensureLogin(page: Page): Promise<string> {
   if (cached) return cached
-  await page.goto('/#/admin')
-  const input = page.getByLabel('管理密钥')
-  await expect(input).toBeVisible()
-  await input.fill(KEY)
-  await page.getByRole('button', { name: '进入后台' }).click()
-  await expect(page.getByRole('tab', { name: '商品' })).toBeVisible()
-  cached = await page.evaluate(() => sessionStorage.getItem('sm_admin_session') || '')
-  expect(cached.startsWith('v1.')).toBe(true)
+  // 走 API 直调（能带 CF-Connecting-IP）而不是 UI 表单（导航请求带不上）——
+  // 理由见 lib.ts 的 loginVia 注释：表单登录会让所有 spec 挤进同一个限流桶。
+  cached = await loginVia(page, BUCKET, KEY)
   return cached
 }
 

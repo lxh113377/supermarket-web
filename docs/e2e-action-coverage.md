@@ -8,8 +8,8 @@
 
 > 这一节是**判据的输入**，不是给人看的说明。`tests/actionCoverage.test.js` 直接读这两个数。
 
-- **覆盖地板：32**（`covered` + `covered-by-ui` 合计，只许升不许降）
-- **排除上限：5**（`excluded` 合计，只许降不许升）
+- **覆盖地板：33**（`covered` + `covered-by-ui` 合计，只许升不许降）
+- **排除上限：4**（`excluded` 合计，只许降不许升）
 
 为什么两个方向都要钉：
 
@@ -48,6 +48,7 @@
 | `addPublicReview` | 免鉴权写入 + rating 越界被钳到 1..5 | `excluded-pressure.spec.ts` |
 | `stalePendingReport` | 只盘不砍：单数**与状态序列**都不许变 | `excluded-pressure.spec.ts` |
 | `recalculateOrders` | 分批边界（跨 BATCH=200）+ 修复数精确 + 幂等（第二遍 fixed=0） | `recalc-boundary.spec.ts` |
+| `batchDeleteProducts` | 去重 / `deleted+failed==去重后请求数` 不变式 / 上限 `>` 不是 `>=` | `batch-delete.spec.ts` |
 
 ## covered-by-ui（只在 UI 路径走到）
 
@@ -64,7 +65,6 @@
 |---|---|---|
 | `aiChat` / `aiAdvice` | 要走 Dify 上游（`DIFY_CHAT_APP_KEY` / `DIFY_ADVICE_APP_KEY`）。本层是**离线桩**，无网；强行验只能验到「网络不可达」这一条，而那不是产品行为。 | `verify:backend` 的 AI 契约组 + `tests/aiContract.test.js`（三态：dify-ok / dify-error / rule 兜底，且断言 `[DIFY_ERROR]` 之外的异常细节不外泄） |
 | `addReview` | `/web` 管理端写评价，与已验的 `/pub addPublicReview` **同一条 `addReview` 实现**（backend.js 两处 action 指向同一函数）。`/pub` 那条已验免鉴权写入与 rating 钳制，本层不重复。 | `excluded-pressure.spec.ts` 的 `addPublicReview` 用例 + `verify:backend` 评价组 |
-| `batchDeleteProducts` | 批量删是 `deleteProduct` 的**循环封装**（逐 id 调同一个 DELETE，无独立分支），与已验的单删同路径。 | `crud-coverage.spec.ts` 的 `deleteProduct` 用例 + `verify:backend` 批量组 |
 | `seedReviews` | 运维命令，不是顾客/商家路径。它的语义是「表空时一次性灌种子」，跑在部署后的人工步骤里；且它跑完会写多行，与验收台的短命库语义冲突。 | `verify:backend` 的种子组（重跑返回 `skipped: true` 的幂等性也验了） |
 
 ## 判据怎么保证这份表不腐烂
