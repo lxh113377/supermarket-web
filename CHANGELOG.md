@@ -1,5 +1,9 @@
 ## [未发布]
 
+- **给 e2e-real 立 spec 登记册 + 变异还原守卫（第 95 轮续）**：此前 7 个 spec 全靠我记得自己加过什么——新增一个而忘了登记，没有任何东西会报，下一次盘点才知道「哦这里还有一份」。新增 `docs/e2e-action-coverage.md` 的「spec 登记册」节 + `tests/e2eSpecRegistry.test.js` 三条：分母非空、双向对账（磁盘上的 spec ⇄ 登记册，漏登记与幽灵登记各红一次）、每行必须写清「验什么」（长度下限 + 反占位）。与 `actionCoverage` 的分工写进文件头：前者答「哪个 action 被验了」，后者答「哪个 spec 文件在验什么」，两个取数面不同，缺一个有 一种漏法。
+  另修一个**本仓踩过 4 次**的坑：变异测试用 read→`join('\n')` 重建文件时会丢末行换行，每次「还原」都留下一个 `No newline at end of file` 的假 diff（orders.js / products.js / reviews.js / docCommands.test.js 都被污染过，全靠偶然 `git diff` 发现）。新增 `scripts/mutation-guard.mjs` + `npm run mutation:snapshot` / `mutation:verify`：变异前记 sha256，还原后逐个比对。实测丢一个末行换行即 FAIL rc=1 并指出该文件，补回即 PASS。
+  三条新入口接入时被既有判据各拦一次，全是它该拦的：`head-closure` H2 报「链上引用但 git 不跟踪」；`cli-entrypoints` G2 报「未登记缺口」；`eol` E7 报 `package.json` / `cli-entrypoints.md` 丢末行换行——**最后这一条正是新工具要治的那个病，被旧判据先抓到了**。
+
 - **给「假 flake」立判据 + 压到排除上限 3（第 95 轮续）**：上一轮查清那条 flake 的真根因（表单登录是浏览器导航请求，带不上 `CF-Connecting-IP` ⇒ 所有 spec 挤进默认桶）。这一轮把它变成机器面：`tests/e2eLoginBuckets.test.js` 扫所有 `tests/e2e-real/*.spec.ts`，四类断言 —— 分母非空、**不得用 `getByLabel('管理密钥')` 走表单登录**、必须声明 `bucketOf(...)` 与 `const BUCKET`、豁免必须真在走表单（防幽灵豁免）。豁免表只允许 `session-token.spec.ts`，理由写在代码里：它验的正是表单那条链，改成 API 直调等于换掉被测对象。
   三条变异各自精确点红：把 `loginVia` 改回表单 ⇒「不得用表单登录（导航请求带不上 CF-Connecting-IP）」；`bucketOf(...)` 换成裸 IP ⇒「没有 bucketOf ⇒ 请求全落默认桶」；给已改 API 的 spec 挂幽灵豁免 ⇒「已不再走表单登录，请把豁免删掉」。
   同轮压最后一格：`seedReviews` 的排除理由是「运维命令，不是顾客/商家路径」—— 但它的**非空守卫幂等性**（`if (count.c > 0) return { added: 0, skipped: true }`）值得钉：它是部署后人工步骤，最容易被「再跑一次保险」地重跑，守卫失效就会把同一批种子灌多遍。变异去掉守卫 ⇒「表已非空却没 skipped」。覆盖地板 33 → **34**，排除上限 4 → **3**。

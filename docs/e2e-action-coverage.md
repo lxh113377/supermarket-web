@@ -67,6 +67,26 @@
 | `aiChat` / `aiAdvice` | 要走 Dify 上游（`DIFY_CHAT_APP_KEY` / `DIFY_ADVICE_APP_KEY`）。本层是**离线桩**，无网；强行验只能验到「网络不可达」这一条，而那不是产品行为。 | `verify:backend` 的 AI 契约组 + `tests/aiContract.test.js`（三态：dify-ok / dify-error / rule 兜底，且断言 `[DIFY_ERROR]` 之外的异常细节不外泄） |
 | `addReview` | `/web` 管理端写评价，与已验的 `/pub addPublicReview` **同一条 `addReview` 实现**（backend.js 两处 action 指向同一函数）。`/pub` 那条已验免鉴权写入与 rating 钳制，本层不重复。 | `excluded-pressure.spec.ts` 的 `addPublicReview` 用例 + `verify:backend` 评价组 |
 
+
+## spec 登记册（每个 e2e-real 文件必须挂一处）
+
+> 上面的三档表回答的是「**哪个 action** 被验了」；这一节回答「**哪个 spec 文件**在验什么」。
+> 两份表都要，因为它们是两个不同的取数面：
+> 三档表防「某条业务路径没人验」，spec 表防「某份用例集悄悄消失或没人知道它存在」。
+
+| spec | 验什么 | 判据面 |
+|---|---|---|
+| `action-coverage.spec.ts` | 评价域读/删/越权、订单域分页信封/状态机/查不到返回 null | 6 条 |
+| `batch-delete.spec.ts` | 批量删的去重 / `deleted+failed==去重后请求数` 不变式 / 上限 `>` 不是 `>=` | 2 条 |
+| `business-chain.spec.ts` | 金额服务端重算、起送额、满减按折前判定、库存占用与回补、流水之和 | 7 条 |
+| `crud-coverage.spec.ts` | 商品建删真值面、批量改价超限、submissions 全生命周期、看板五图字段、越权 | 8 条 |
+| `excluded-pressure.spec.ts` | 删除路径分支差异、免鉴权写评 + rating 钳制、只盘不砍、seedReviews 幂等 | 4 条 |
+| `recalc-boundary.spec.ts` | 分批边界（跨 BATCH=200）、修复数精确、幂等（第二遍 fixed=0） | 2 条 |
+| `session-token.spec.ts` | 令牌签发形状、原文不落盘、遗留键清理、续登、篡改即拒、错钥不给令牌 | 6 条 |
+
+**为什么这张表必须有机器面**：本轮之前，7 个 spec 全靠我记得自己加过什么。
+新增一个 spec 而忘了登记，没有任何东西会报 —— 下一次有人盘点时才知道「哦这里还有一份」。
+判据 `tests/e2eSpecRegistry.test.js` 双向对账：磁盘上的 spec ⇄ 这张表，两边必须相等。
 ## 判据怎么保证这份表不腐烂
 
 `tests/actionCoverage.test.js` 三条：
