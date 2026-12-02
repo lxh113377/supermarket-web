@@ -1,5 +1,9 @@
 ## [未发布]
 
+- **部署卡点交接清单（第九十五轮续）**：线上 `/_health` 回 `deploy=1a836c3`，本地 HEAD=`60ed43c` ⇒ **落后 58 个提交**，其中三条用户可感知：短时令牌（密钥原文不再进浏览器）、首屏壳 FCP 1948→516ms、路由预载 + 400w 图。**这不是「只有判据没上线」**，以前当纯外务拖着是低估了。CI 只有 `CLOUDFLARE_API_TOKEN` 一条 Cloudflare 凭据路径，缺 **Pages:Edit** ⇒ `Authentication error [code: 10000]`；runbook 禁止加 `continue-on-error`、拆 `deploy.needs`、本地裸跑 wrangler、触发公开仓造成半发布。
+  替代通道确实没有不副作用的。新增 `scripts/deploy-handoff.mjs`：**不碰凭据、不绕门禁**，只把凭据持有者的一次性动作（补权限 → 更新 Secret → 重跑 deploy → 验 `_health` 字段）与**机器复算**的落后量写成 `docs/deploy-handoff.md`。三腿自证：无参 rc=2（不猜线上 sha）、本地不存在的 sha rc=2（不算落后量）、有效 sha rc=0 且清单含机器复算数字。
+  ⚠️ **第四次整文件重写截断，这次被结构地板判据当场拦下** —— 写 CHANGELOG 时又把 235 个 `###` 砍到 5 个（212 行）。判据同时报「标题只有 5 个，地板 235」和「只有 212 行，地板 6000」，**没让坏文件进提交**。从 git object 恢复后改 `edit` 精确插入。这证明判据有用，但我犯同一个错已经四次了。
+
 - **关键文件结构地板（第九十五轮续）**：两轮各栽一次整文件重写截断（1042→812 行、235→5 个标题），共丢 6010 行；写检查时**我自己又当场截断了一次** ciWorkflow.test.ts（1044→813 行），而且这次 describe 数没掉（仍有 11 个 ≥ 地板 10）—— 单靠结构锚点会漏。
   新增 `scripts/check-structural-floor.mjs`：三个关键文件（CHANGELOG.md / ciWorkflow.test.ts / memory/07-next-steps.md）各设**结构锚点 + 行数双地板**，只许升不许降（调低要显式改并写理由）。第三次事故证明必须双地板：`describe` 数没掉但行数掉了，光数锚点抓不到。变异四腿：标题砍到 5 ⇒「只有 5 个，地板 235」；文件没了 ⇒ fail-closed；行数砍到 813 而 describe 仍 11 ⇒「只有 813 行，地板 1000」；清场后重新变绿。
   接线照例全走一遍：npm 脚本 + 本地 verify 链 + CI gates + REQUIRED_STEPS（86→87 步）；`gate-parity` 0 错位、`governance` F2 再更新 gateScripts 82→83 / verifyLegs 47→48。

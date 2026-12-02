@@ -1,0 +1,50 @@
+# 部署卡点交接清单（自动生成，勿手改）
+
+> 生成时：HEAD=60ed43c｜线上=1a836c3｜落后 58 个提交
+
+## 一句话卡点
+
+CI 的 CLOUDFLARE_API_TOKEN 缺 Pages:Edit 权限：wrangler 报 Authentication error [code: 10000]
+与 Failed to automatically retrieve account IDs。这是凭据权限问题，不是代码问题。
+runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
+
+## 凭据持有者的一次性动作（约 2 分钟）
+
+1. Cloudflare 控制台 → My Profile → API Tokens → 找到 CLOUDFLARE_API_TOKEN 对应 token；
+2. 给它补 Account:Cloudflare Pages:Edit 权限（保留现有 Account Analytics:Read）；
+3. GitHub 仓库 Settings → Secrets → Actions → 用补全权限后的 token 更新 CLOUDFLARE_API_TOKEN；
+4. 在 Actions 手动重跑最新 CI 的 deploy job（或直接 push 一笔空提交触发）；
+5. 验证：curl -s https://supermarket-web.pages.dev/_health 回的 deploy 字段应变成 60ed43c。
+
+## 为什么要尽快补
+
+线上落后 58 个提交，其中影响用户的不只是测试/判据：
+
+| 提交 | 用户可感知的变化 |
+|---|---|
+| 70c9346 | 管理端会话改短时令牌 —— 密钥原文不再进浏览器 |
+| d94ae40 | 首屏壳落地，FCP 1948→516ms |
+| e509df1 | 路由递归预载 + 展台图 400w + 入场动画去透明帧 |
+
+（以上三条为 1a836c3 之后实测存在；完整清单见下方机器输出。）
+
+## 实测原始清单
+
+```
+70c9346 feat(auth): 管理端会话改短时令牌 —— 密钥原文不再进浏览器（P1-8 收口）
+d94ae40 perf(first-paint): 首屏壳落地 —— FCP 1948→516ms（本地六轮配对 A/B）
+e509df1 perf(first-paint): 首屏路由递归预载一层依赖 + 展台图 400w + 预取让位 load + 入场动画去透明帧
+```
+
+## 我这边已做的（不需凭据）
+
+- CI gates / e2e / e2e-cloud-stub / visual 全绿；
+- docs/cron-health.json 已登记 U-94-1，豁免至 2026-12-08；
+- check-live-shape.mjs 的 L3 每次都报 STALE（advisory，不阻断）；
+- 未加 continue-on-error、未拆 deploy.needs、未改 ADMIN_KEY。
+
+## 不要做的事
+
+- 不要用本地 wrangler pages deploy 绕过 CI 门禁（runbook 明确禁止）；
+- 不要触发公开仓 github.io 的 deploy.yml 造成半发布（顾客端新、管理端旧）；
+- 不要轮换 ADMIN_KEY（老大明令唯一值 supermarket-admin-2026）。
