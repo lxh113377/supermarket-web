@@ -8,8 +8,8 @@
 
 > 这一节是**判据的输入**，不是给人看的说明。`tests/actionCoverage.test.js` 直接读这两个数。
 
-- **覆盖地板：31**（`covered` + `covered-by-ui` 合计，只许升不许降）
-- **排除上限：6**（`excluded` 合计，只许降不许升）
+- **覆盖地板：32**（`covered` + `covered-by-ui` 合计，只许升不许降）
+- **排除上限：5**（`excluded` 合计，只许降不许升）
 
 为什么两个方向都要钉：
 
@@ -47,6 +47,7 @@
 | `deleteOrder` | **进行中才回补**的分支差异（条件写反 ⇒ 库存凭空变多） | `excluded-pressure.spec.ts` |
 | `addPublicReview` | 免鉴权写入 + rating 越界被钳到 1..5 | `excluded-pressure.spec.ts` |
 | `stalePendingReport` | 只盘不砍：单数**与状态序列**都不许变 | `excluded-pressure.spec.ts` |
+| `recalculateOrders` | 分批边界（跨 BATCH=200）+ 修复数精确 + 幂等（第二遍 fixed=0） | `recalc-boundary.spec.ts` |
 
 ## covered-by-ui（只在 UI 路径走到）
 
@@ -65,7 +66,6 @@
 | `addReview` | `/web` 管理端写评价，与已验的 `/pub addPublicReview` **同一条 `addReview` 实现**（backend.js 两处 action 指向同一函数）。`/pub` 那条已验免鉴权写入与 rating 钳制，本层不重复。 | `excluded-pressure.spec.ts` 的 `addPublicReview` 用例 + `verify:backend` 评价组 |
 | `batchDeleteProducts` | 批量删是 `deleteProduct` 的**循环封装**（逐 id 调同一个 DELETE，无独立分支），与已验的单删同路径。 | `crud-coverage.spec.ts` 的 `deleteProduct` 用例 + `verify:backend` 批量组 |
 | `seedReviews` | 运维命令，不是顾客/商家路径。它的语义是「表空时一次性灌种子」，跑在部署后的人工步骤里；且它跑完会写多行，与验收台的短命库语义冲突。 | `verify:backend` 的种子组（重跑返回 `skipped: true` 的幂等性也验了） |
-| `recalculateOrders` | 历史数据修复工具，会**遍历全表分批写**（BATCH=200）。在短命夹具库上验它，验的是空表的循环边界，不是真实修复能力。 | `verify:backend` 的 L 组（优惠明细与总额重算的不变式，直接构造 DB 行） |
 
 ## 判据怎么保证这份表不腐烂
 

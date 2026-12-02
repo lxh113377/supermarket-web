@@ -41,7 +41,7 @@ export default defineConfig({
     // --fixture=reviews,orders,promotions：db/seed.sql 的 promotions / orders / reviews 三表实测全 0 行，
     // 且本仓没有 createPromotion 这个 action ⇒ 不加夹具的话这些域的读/写路径在 HTTP 层没有对象可测。
     // 夹具只写内存库，不碰任何盘上的种子（边界见 local-real-backend.mjs 的 FIXTURES 注释）。
-    command: `npx vite build --config vite.config.real.js --outDir dist-real --emptyOutDir && node scripts/local-real-backend.mjs --dir dist-real --port ${PORT} --fixture=reviews,orders,promotions`,
+    command: `npx vite build --config vite.config.real.js --outDir dist-real --emptyOutDir && node scripts/local-real-backend.mjs --dir dist-real --port ${PORT} --fixture=reviews,orders,promotions,recalc`,
     env: {
       VITE_CB_API_BASE: '/web',
       VITE_CB_PUBLIC_API_BASE: '/pub',

@@ -88,7 +88,7 @@ const FIXTURES = {
     const old = new Date(Date.now() - 3 * 3600_000).toISOString()
     db.prepare(
       'INSERT INTO orders (_id, roomNumber, wechat, remark, totalAmount, items, status, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    ).run('fixture_order_1', 'R-FIXTURE', 'fixture-user', '', 8.88,
+    ).run('fixture_order_1', 'R-FIXTURE', 'fixture-user', '', 7.98,
       JSON.stringify([{ productId: 'p001', name: '康师傅冰糖雪梨', spec: '1L', price: 2.66, quantity: 3 }]),
       'pending', old, old)
     // 第二单：**专供 stalePendingReport**。为什么要单独一单（本轮实测教训）：
@@ -98,13 +98,37 @@ const FIXTURES = {
     // 这不是断言太严，是**用例之间通过夹具产生了隐式耦合**：修法是各要一单，不是放松断言。
     db.prepare(
       'INSERT INTO orders (_id, roomNumber, wechat, remark, totalAmount, items, status, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    ).run('fixture_order_stale', 'R-FIXTURE-STALE', 'fixture-user', '', 8.88,
+    ).run('fixture_order_stale', 'R-FIXTURE-STALE', 'fixture-user', '', 7.98,
       JSON.stringify([{ productId: 'p001', name: '康师傅冰糖雪梨', spec: '1L', price: 2.66, quantity: 3 }]),
       'pending', old, old)
     console.log('[real-stub] 夹具 orders 已注入：2 单（仅内存库；其一专供 stalePendingReport）')
   },
   // 满减档位：满 8 减 5。选 8 是为了让「折前小计 >= 8 但折后 < 起送 6」可构造：
   // 4 × 2.66 = 10.64 >= 8，折后 5.64 < 6 —— 这正是「按折前判定」与「按折后判定」的分歧点。
+  // 重算夹具：210 单（跨过 BATCH=200 的坎），金额故意写错，用来验分批边界与幂等。
+  // 为什么必须 210 而不是 2：外层 while 的终止条件是 rows.length < BATCH，
+  // 只有真跨过 200 才会走第二次循环 —— 而 processed 累加错 / OFFSET 与 BATCH 不同步
+  // / 终止条件写成 === 0，全都只在第二批才暴露。小库上验这个等于没验。
+  recalc: () => {
+    const ts = new Date().toISOString()
+    const st = db.prepare(
+      'INSERT INTO orders (_id, roomNumber, wechat, remark, totalAmount, items, status, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    )
+    // 商品单价 2.66 × 3 = 7.98 是**正确**总额。
+    // 前 150 单写错(0.01)、后 60 单写对(7.98) —— 这个配比是**判据的牙齿**：
+    // 若全部写错，则 pending.length === rows.length，「processed 用 pending 推进」这种分页错
+    // 在数值上等价于正确实现，变异无法点红（本轮实测两次假绿就是这个原因）。
+    // 混合配比下两种推进方式立刻分叉：第二批的 OFFSET 会偏 150。
+    const items = JSON.stringify([{ productId: 'p001', name: '康师傅冰糖雪梨', spec: '1L', price: 2.66, quantity: 3 }])
+    db.exec('BEGIN')
+    for (let i = 0; i < 210; i += 1) {
+      const wrong = i < 150
+      st.run('recalc_' + String(i).padStart(3, '0'), 'R-RC-' + i, 'fixture', '',
+        wrong ? 0.01 : 7.98, items, 'pending', ts, ts)
+    }
+    db.exec('COMMIT')
+    console.log('[real-stub] 夹具 recalc 已注入：210 单（金额故意写错，仅内存库）')
+  },
   promotions: () => {
     const ts = new Date().toISOString()
     db.prepare(
