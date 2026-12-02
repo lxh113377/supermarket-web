@@ -157,6 +157,8 @@ describe('关键 step 存在性（改名即红，防"门禁静默消失"）', ()
     'Static HTML CSP gate (no dead inline styles)',
     'Import cycle check',
     'API contract drift check',
+    // 第 95 轮续：人读版 docs/API.md 此前是三份 API 面里唯一没有漂移判据的。
+    'API doc drift check (docs/API.md)',
     // 第七十三轮 I-73-4：第七十二轮立的两条闸当时只进本地 verify 链、没进 CI 阻断链。
     // 把它们写进这份"一个都不能少"的名单，就是拿既有判据把**接线本身**判住 ——
     // 不另立新闸（one-fact-one-judge），也不靠下一轮人肉 grep 发现"其实没接上"。

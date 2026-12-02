@@ -1,5 +1,10 @@
 ## [未发布]
 
+- **人读版 API 文档漂移检查（第九十五轮续）**：三份 API 面里，机器契约 `api-contract.json` 有 `verify:contract`、`openapi.json` 有 `verify:openapi`，**唯独人读版 `docs/API.md` 没有任何漂移判据**。实测它停在 2026-10-22，而 `gen-api-doc.mjs` 每次运行都写当天日期 ⇒ 跨天不重跑就静默过期。新增 `scripts/check-api-doc.mjs`：拿生成器输出与在册文件逐字节比，**只忽略天生易变的「生成时间：YYYY-MM-DD」行**（借 `check-doc-commands.mjs` 的 `observed_utc` 惯例），接进 CI gates + `REQUIRED_STEPS`（接线本身由 `tests/ciWorkflow.test.ts` 守着）。
+  判据自证三条各自点红：删掉目标文件 ⇒ rc=2 不判绿；篡改正文 ⇒ rc=1 且点名第一处差异在第几行；**只改生成日期到 2099-01-01 ⇒ 必须仍绿**（否则归一化空转、跨天必假红）。末条「清场后重新变绿」防判据恒红。
+  **接线三连红，全部是既有判据抓到的**：`head-closure` H2「链上引用但 git 不跟踪」⇒ 新脚本先 `git add`；`cli-entrypoints` G9「派生风险 33 ⇄ 登记 32」⇒ 进风险分类表；**`check-gate-parity`「CI 有一步、本地三条链连基命令都没有」** ⇒ 光加别名不够，还得把 `npm run verify:api-doc` 接进本地 `verify` 链。三条都是接新判据最容易漏的配套动作，又一次印证「判据比人记得准」。
+  ⚠️ **两次整文件重写事故**：给 `tests/ciWorkflow.test.ts` 插一行时把 1042 行截断成 812 行（`Unterminated multiline comment`）；给本 CHANGELOG 插条目时更狠，把 235 个 `###` 标题砍到 5 个（P3 当场报「changelog 宣称 0 个轮号」）。**两次都是 read 的按行数组 + join 重建整文件** —— 与变异还原丢末行换行同一个病根（上次丢 1 字节，这次丢 6009 行）。改用 `edit` 精确插入后各 2 行 diff。**能 edit 就别整文件重写。**
+
 - **cli-leg 欠账归零（变异收尾守卫的连带修复）**：上一轮给 `mutation-guard` 加 `clean` 子命令并写了 spawn 它的 `tests/mutationGuardClean.test.js`，但两处 `spawnSync` 没接 `assertCliRan` 守卫 —— CLI 腿欠账判据当场把 `unguardedMax 0/0` 顶成 `1/0`，RED。这个判据是自证的：加测试时我根本没想到登记册/欠账要动，它自己发现了。修法按仓内既有惯例走：两处 spawn 各包一层 `assertCliRan(..., { label })`，欠账立刻回到 `0/0`（已接守卫 42→43），三条相关测试 17 条全绿。
 
 - **变异试验收尾清场守卫 + 接进 pre-commit（第 95 轮续）**：变异试验有两个收尾动作一直是手工的，**已经漏了 5 次**——① 还原源码丢末行换行 ×4（已由 `verify:eol` 的 E7 判据守着，它红了 4 次全抓到）；② **仓根留 `*.spec.ts` 副本 ×1**，那次全量跑时 vitest 报 `Failed to resolve import "./lib"`，是跑到一半才现形而不是提交时。②这一格此前**没有任何判据守**。

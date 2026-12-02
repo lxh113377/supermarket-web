@@ -151,6 +151,11 @@ jobs:
 
       - name: API contract drift check
         run: npm run verify:contract
+      # 第 95 轮续：三份 API 面里，JSON 契约有 verify:contract、openapi.json 有 verify:openapi，
+      # 唯独人读版 docs/API.md **没有任何漂移判据** —— 实测它停在 2026-10-22 而生成器每天写当天日期，
+      # 跨天不重跑就静默过期。本检查忽略天生易变的生成时间行，其余逐字节对生成器输出。
+      - name: API doc drift check (docs/API.md)
+        run: npm run verify:api-doc
 
       # 第七十三轮 I-73-4：这两条闸第七十二轮就立了，但**只活在本地链**
       # （`grep -rn "contract-diff|gate-parity" .github/workflows/` 命中 0）。
