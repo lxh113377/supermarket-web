@@ -1,5 +1,9 @@
 ## [未发布]
 
+- **e2e-real 三面交叉对账（第 95 轮续）**：已有四份判据各守一个面（`actionCoverage` 守 action⇄登记册、`e2eSpecRegistry` 守 spec⇄登记册、`e2eLoginBuckets` 守登录路径、`mutation-guard` 守变异还原），但它们**互不知情**——没人保证「登记册说 `covered` 的 action，真的出现在某个**已登记**的 spec 里」。现状 `actionCoverage` 扫的是全部 spec 文件，不区分登记与否 ⇒ 一个未登记的野 spec 可以悄悄替某个 action 顶包，两份台账各自都绿。新增 `tests/e2eCrossSurface.test.js` 五条把这个缝补上：分母非空、登记册 spec 必须在磁盘上、**每个 `covered` 的 action 必须出现在已登记的 spec 里**、**未登记的 spec 不许携带 action 调用**（否则能替人顶包）、`covered-by-ui` 的 action 不许在 spec 里以 `action:` 形式出现（那是分类错，应升进 `covered`）。
+  三条变异各自精确点红：塞一个带 `action:` 的未登记 spec ⇒「未登记的 spec 不许携带 action 调用」；把 `batchDeleteProducts` 字面量换掉 ⇒「这些 action 被登记为 covered，但只在未登记的 spec 里出现」；给 `covered-by-ui` 档加一条 `getProducts` ⇒「应升进 covered」。
+  顺带**自证了新工具**：这轮改文件时又丢了一次末行换行（`docs/e2e-action-coverage.md` / `batch-delete.spec.ts`），正是上一轮 `mutation-guard` 要治的病。这次是 `git status` 先报出来的，补上即净 —— 说明工具没白写，但也再次说明**判据比工具可靠**（工具要人记得用）。
+
 - **给 e2e-real 立 spec 登记册 + 变异还原守卫（第 95 轮续）**：此前 7 个 spec 全靠我记得自己加过什么——新增一个而忘了登记，没有任何东西会报，下一次盘点才知道「哦这里还有一份」。新增 `docs/e2e-action-coverage.md` 的「spec 登记册」节 + `tests/e2eSpecRegistry.test.js` 三条：分母非空、双向对账（磁盘上的 spec ⇄ 登记册，漏登记与幽灵登记各红一次）、每行必须写清「验什么」（长度下限 + 反占位）。与 `actionCoverage` 的分工写进文件头：前者答「哪个 action 被验了」，后者答「哪个 spec 文件在验什么」，两个取数面不同，缺一个有 一种漏法。
   另修一个**本仓踩过 4 次**的坑：变异测试用 read→`join('\n')` 重建文件时会丢末行换行，每次「还原」都留下一个 `No newline at end of file` 的假 diff（orders.js / products.js / reviews.js / docCommands.test.js 都被污染过，全靠偶然 `git diff` 发现）。新增 `scripts/mutation-guard.mjs` + `npm run mutation:snapshot` / `mutation:verify`：变异前记 sha256，还原后逐个比对。实测丢一个末行换行即 FAIL rc=1 并指出该文件，补回即 PASS。
   三条新入口接入时被既有判据各拦一次，全是它该拦的：`head-closure` H2 报「链上引用但 git 不跟踪」；`cli-entrypoints` G2 报「未登记缺口」；`eol` E7 报 `package.json` / `cli-entrypoints.md` 丢末行换行——**最后这一条正是新工具要治的那个病，被旧判据先抓到了**。
