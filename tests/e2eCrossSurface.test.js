@@ -51,10 +51,10 @@ describe('e2e-real 三面交叉对账（四份判据互不知情的那一格）'
     expect(specActions.size, '一个 spec 文件都没扫到').toBeGreaterThanOrEqual(6);
   });
 
-  it('登记册的每个 spec 都必须在磁盘上（防幽灵）', () => {
-    const ghost = registeredSpecs.filter((f) => !specActions.has(f));
-    expect(ghost, 'spec 登记册里登记了磁盘上不存在的文件：' + ghost.join(', ')).toEqual([]);
-  });
+  // 「登记册的 spec 必须在磁盘上」由 e2eSpecRegistry 的双向对账守着（第 95 轮续去重）。
+  // 这里不再重复实现同一断言 —— 两处判同一件事只会在改格式时要改两遍，
+  // 而它们的失败信息还不一样，排查时反而分不清是哪个环节坏了。
+  // 本文件保留的是：已登记的 spec 必须能覆盖所有 covered 的 action（另一件事）。
 
   it('每个 covered 的 action 必须出现在**已登记**的 spec 里', () => {
     // 这是本文件存在的理由：actionCoverage 扫全部 spec 文件，不区分登记与否。

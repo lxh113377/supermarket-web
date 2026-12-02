@@ -1,5 +1,7 @@
 ## [未发布]
 
+- **判据去重：去掉重复的幽灵 spec 断言（第九十五轮续）**：盘点八份判据共 35 条时发现 `e2eCrossSurface` 的「登记册每个 spec 都必须在磁盘上」与 `e2eSpecRegistry` 的「双向对账（幽灵登记）」**守的是同一件事**。变异证明：往登记册塞一个不存在的 spec，两条同时红，失败信息还不一样，排查时分不清是哪个环节坏了。删掉前者、在原位留分工注释，两份判据从 8 条降为 7 条；重跑变异确认幽灵 spec 仍被 `specRegistry` 抓到（2 条红），覆盖没削弱。其余看似重合的断言经核对**不是重复**：`actionCoverage` 问「spec 里有没有 action 字面量」，`crossSurface` 问「是否在**已登记**的 spec 里」——那是上一轮刻意补的缝；三处「清场后变绿」各自防自己的判据恒红，属合理重复。⚠️ 第六次整文件重写截断，又被结构地板当场拦下。
+
 - **交接清单自动取线上 sha（第九十五轮续）**：上一版 `deploy-handoff` 要手抄线上 sha，交接时容易拿旧值。本轮改成**复用 `check-live-shape --json` 的 L3 detail** 自动解析 `deploy=<sha>` —— 同一事实只许一处取数，自己再 fetch 一遍就要处理超时/代理/夹具，且可能与主判据读到不同瞬间。无参即可生成，落后数从手抄的 58 自动更新到实测 60。新增一致性判据：清单里的落后数必须等于 git 实算，交接不会拿到过期数字。`cli-entrypoints` G9 标签随实现改为 `wrangler`（不再直接写文件而是 spawn 既有判据）。⚠️ 第五次整文件重写截断 CHANGELOG，又被结构地板当场拦下，恢复后改 edit。
 
 - **部署卡点交接清单（第九十五轮续）**：线上 `/_health` 回 `deploy=1a836c3`，本地 HEAD=`60ed43c` ⇒ **落后 58 个提交**，其中三条用户可感知：短时令牌（密钥原文不再进浏览器）、首屏壳 FCP 1948→516ms、路由预载 + 400w 图。**这不是「只有判据没上线」**，以前当纯外务拖着是低估了。CI 只有 `CLOUDFLARE_API_TOKEN` 一条 Cloudflare 凭据路径，缺 **Pages:Edit** ⇒ `Authentication error [code: 10000]`；runbook 禁止加 `continue-on-error`、拆 `deploy.needs`、本地裸跑 wrangler、触发公开仓造成半发布。
