@@ -81,13 +81,27 @@ const FIXTURES = {
   // 订单夹具：给「订单域」造出可读/可改态的对象（种子表 orders 实测 0 行）。
   // 金额刻意给 8.88 —— 过起送 6.00，且不是任何商品的整数倍，便于区分「夹具单」与「真下的单」。
   orders: () => {
-    const ts = new Date().toISOString()
+    // createdAt 刻意回拨 3 小时：stalePendingReport 按 createdAt < now - minutes 筛，
+    // 刚建的单一律不命中 ⇒ 那条用例会在空集上"通过"（零分母假绿）。
+    // 这是压棘轮时实测发现的：变异把 stalePendingReport 改成"顺手取消"后用例照样绿，
+    // 根因不是断言松，是它压根没扫到任何单。
+    const old = new Date(Date.now() - 3 * 3600_000).toISOString()
     db.prepare(
       'INSERT INTO orders (_id, roomNumber, wechat, remark, totalAmount, items, status, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     ).run('fixture_order_1', 'R-FIXTURE', 'fixture-user', '', 8.88,
       JSON.stringify([{ productId: 'p001', name: '康师傅冰糖雪梨', spec: '1L', price: 2.66, quantity: 3 }]),
-      'pending', ts, ts)
-    console.log('[real-stub] 夹具 orders 已注入：1 单（仅内存库）')
+      'pending', old, old)
+    // 第二单：**专供 stalePendingReport**。为什么要单独一单（本轮实测教训）：
+    // action-coverage.spec.ts 会把 fixture_order_1 一路推到 completed（验状态机），
+    // 而 stalePendingReport 只扫 pending ⇒ 两个 spec 抢同一单时，
+    // 全量跑的顺序一变前者先跑，后者就扫到空集 —— 我的"必须真扫到单"前置断言当场红。
+    // 这不是断言太严，是**用例之间通过夹具产生了隐式耦合**：修法是各要一单，不是放松断言。
+    db.prepare(
+      'INSERT INTO orders (_id, roomNumber, wechat, remark, totalAmount, items, status, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    ).run('fixture_order_stale', 'R-FIXTURE-STALE', 'fixture-user', '', 8.88,
+      JSON.stringify([{ productId: 'p001', name: '康师傅冰糖雪梨', spec: '1L', price: 2.66, quantity: 3 }]),
+      'pending', old, old)
+    console.log('[real-stub] 夹具 orders 已注入：2 单（仅内存库；其一专供 stalePendingReport）')
   },
   // 满减档位：满 8 减 5。选 8 是为了让「折前小计 >= 8 但折后 < 起送 6」可构造：
   // 4 × 2.66 = 10.64 >= 8，折后 5.64 < 6 —— 这正是「按折前判定」与「按折后判定」的分歧点。

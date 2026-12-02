@@ -8,8 +8,8 @@
 
 > 这一节是**判据的输入**，不是给人看的说明。`tests/actionCoverage.test.js` 直接读这两个数。
 
-- **覆盖地板：28**（`covered` + `covered-by-ui` 合计，只许升不许降）
-- **排除上限：9**（`excluded` 合计，只许降不许升）
+- **覆盖地板：31**（`covered` + `covered-by-ui` 合计，只许升不许降）
+- **排除上限：6**（`excluded` 合计，只许降不许升）
 
 为什么两个方向都要钉：
 
@@ -44,6 +44,9 @@
 | `getPublicCategories` / `getCatalogOrders` / `getOrderStatus` | 免鉴权可读 | `crud-coverage.spec.ts` |
 | `getEventLog` | 缺 orderId 明确报错（不返回空时间线） | `crud-coverage.spec.ts` |
 | `getPublicProducts` | 建/删商品的真值面 | `crud-coverage.spec.ts` |
+| `deleteOrder` | **进行中才回补**的分支差异（条件写反 ⇒ 库存凭空变多） | `excluded-pressure.spec.ts` |
+| `addPublicReview` | 免鉴权写入 + rating 越界被钳到 1..5 | `excluded-pressure.spec.ts` |
+| `stalePendingReport` | 只盘不砍：单数**与状态序列**都不许变 | `excluded-pressure.spec.ts` |
 
 ## covered-by-ui（只在 UI 路径走到）
 
@@ -59,11 +62,10 @@
 | action | 为什么本层不验 | 谁在守它 |
 |---|---|---|
 | `aiChat` / `aiAdvice` | 要走 Dify 上游（`DIFY_CHAT_APP_KEY` / `DIFY_ADVICE_APP_KEY`）。本层是**离线桩**，无网；强行验只能验到「网络不可达」这一条，而那不是产品行为。 | `verify:backend` 的 AI 契约组 + `tests/aiContract.test.js`（三态：dify-ok / dify-error / rule 兜底，且断言 `[DIFY_ERROR]` 之外的异常细节不外泄） |
+| `addReview` | `/web` 管理端写评价，与已验的 `/pub addPublicReview` **同一条 `addReview` 实现**（backend.js 两处 action 指向同一函数）。`/pub` 那条已验免鉴权写入与 rating 钳制，本层不重复。 | `excluded-pressure.spec.ts` 的 `addPublicReview` 用例 + `verify:backend` 评价组 |
+| `batchDeleteProducts` | 批量删是 `deleteProduct` 的**循环封装**（逐 id 调同一个 DELETE，无独立分支），与已验的单删同路径。 | `crud-coverage.spec.ts` 的 `deleteProduct` 用例 + `verify:backend` 批量组 |
 | `seedReviews` | 运维命令，不是顾客/商家路径。它的语义是「表空时一次性灌种子」，跑在部署后的人工步骤里；且它跑完会写多行，与验收台的短命库语义冲突。 | `verify:backend` 的种子组（重跑返回 `skipped: true` 的幂等性也验了） |
 | `recalculateOrders` | 历史数据修复工具，会**遍历全表分批写**（BATCH=200）。在短命夹具库上验它，验的是空表的循环边界，不是真实修复能力。 | `verify:backend` 的 L 组（优惠明细与总额重算的不变式，直接构造 DB 行） |
-| `deleteOrder` / `batchDeleteProducts` | 与 `deleteProduct` / `updateOrderStatus(cancelled)` **共享同一条删除与回补路径**（`releaseStock` 被三者共用）。本层已验该路径的库存回补与流水一致性，再逐条验只是重复覆盖同一段代码。 | `business-chain.spec.ts` 的取消回补用例 + `verify:backend` 的 L 组 |
-| `addReview` / `addPublicReview` | 需要 `productOrder`（订单序号）且受 `REVIEW_FIELDS` 白名单约束。本层已验 `getAllReviews` / `getReviews` / `deleteReview` 三个读+删面；写面在 `verify:backend` 有逐字段白名单断言（含图片 scheme、条数上限、单语句预算），比 HTTP 层多验 6 个拒绝分支。 | `verify:backend` 评价组 |
-| `stalePendingReport` | **只读**（`SELECT` 超时未处理订单），无副作用。它当然可以验形状，但形状断言在 `verify:backend` 已有；本层加一条只增时间不增信心。 | `verify:backend` 订单组 |
 
 ## 判据怎么保证这份表不腐烂
 
