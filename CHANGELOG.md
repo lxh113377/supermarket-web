@@ -1,5 +1,10 @@
 ## [未发布]
 
+- **e2e-real action 覆盖登记册 + CRUD 补齐（第 95 轮续）**：上一轮盘点发现 37 个 action 只有 11 个进过真后端验收。本轮把这笔账**记成机器可查的登记册** `docs/e2e-action-coverage.md`，三档：`covered` / `covered-by-ui` / `excluded`，**每个 action 必须挂一处**。判据 `tests/actionCoverage.test.js` 四条守着：双向对账（新增 action 不登记即红，幽灵登记也红）/ covered 必须在 spec 里找得到 `action: '<名>'` 字面量 / excluded 必须写理由且指向别处守卫面 / 三档互斥。
+  新增 `crud-coverage.spec.ts` 8 条把最要紧的几个补上：`createProduct`→公开列表可见→`deleteProduct` 消失（真值面，不信回执）、`batchUpdateProducts` 批改生效 + **超限明确拒绝不静默截断**、submissions 全生命周期（建/读/改态/删）+ 改不存在必须 `submission_not_found`、`getSubmissionImages` 查不到报错**而不是返回空数组**、`getDashboardStats` 五张图数据源字段齐备（缺一个就静默空白）、`getEventLog` 缺 orderId 明确报错**而不是返回空时间线**、管理端点从 `/pub` 打必须 `action_not_public`。
+  excluded 六组都指向别处已有机器面：`aiChat`/`aiAdvice`（要 Dify 上游，离线桩无网）、`seedReviews`（运维命令，跑完写多行与短命库冲突）、`recalculateOrders`（全表分批写，验空表循环没意义）、`deleteOrder`/`batchDeleteProducts`（与已验的删除路径共用 `releaseStock`）、`addReview`/`addPublicReview`（`verify:backend` 有逐字段白名单断言）、`stalePendingReport`（只读无副作用）。
+  三条变异各自精确点红：删一行 ⇒「无声的空白：getDashboardStats」；理由写 TODO ⇒「seedReviews（理由是占位）」；假称 covered ⇒「找不到 action 字面量：stalePendingReport」。
+
 - **验收台夹具扩到三域 + action 覆盖面盘点（第 95 轮续）**：盘点发现 37 个 action 里只有 11 个进过 e2e-real；剩下 26 个不是不重要，是**种子表里没有对象可读**（`orders` / `reviews` / `promotions` 实测全 0 行）。夹具机制扩到 `--fixture=reviews,orders,promotions`（逗号分隔多夹具，**先校验全部名字再注入**——否则第一个有效名已写进库、第二个错名才退出，留下一份半注入的库，而报错只说第二个名字错了）。新增 `tests/e2e-real/action-coverage.spec.ts` 6 条：评价域读/删/越权、订单域分页信封/状态机/查不到返回 null。
   同轮修掉的都是**夹具自身的问题，不是产品缺陷**：① 三个 spec 共用一台桩 ⇒ 共用 `rate:login` 桶（60s/5 次）⇒ 偶发被 `rate_limited` 挡在门外，现象是「后台页签没出现」，看起来像登录坏了。**没有放宽 RATE_LOGIN**（那是生产防爆破阈值，为测试放宽＝用测试改产品），改成按 spec 分配 `CF-Connecting-IP` 让不同文件落不同桶 —— 本机没有边缘层，请求头是请求自身的属性，比环境变量可靠（实测 `webServer.env` 没透传到子进程）。② `deleteReview` 是**无条件 DELETE**，重复删同 id 仍回 `code 0`：如实把这条「幂等回声」语义固定成断言，将来改成 404 语义时会红并提醒同步前端与契约。
   另修一处自埋的债：夹具守则里写死了 `在册：promotions`，夹具从 1 个增到 3 个后假红 ⇒ 改成只断言「印出了在册名单」。**写死会增的东西 = 给自己埋一条加夹具就假红的债。**

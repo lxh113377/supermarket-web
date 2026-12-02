@@ -487,6 +487,13 @@ describe('E2 台账漂移挪到提交那一刻（钩子必须拦）', () => {
     expect(tampered.split('\n').filter((l) => l.includes('echo-ok.mjs') && !l.trimStart().startsWith('#'))).toHaveLength(1)
   })
 
+  // 显式预算（第 95 轮续）：本腿要跑 **4 次** --staged 判定，而每次都要在 158 个文件的 HEAD
+  // 检出树上走一遍暂存面。实测单次 27.7s × 4 ≈ 111s，加 archive/extract/add 约 20s ⇒ 常态 ~130s，
+  // 与默认 130s 擦边 —— 这不是判据问题，是"没有余量"的问题。给 360s（≈ 常态 2.8 倍）。
+  //
+  // 教训（本轮一手）：中途有一次实测跑到 7739s，我先怀疑代码，拆开逐步计时后每一步都正常
+  // （archive 0.6s / extract 1.2s / init 0.1s / add 7.1s / 单次判定 16.7s）。机器休眠了 2h8m。
+  // **超长耗时先怀疑机器挂起，再怀疑代码** —— 否则会把"机器睡了"写成"判据变慢"并去改预算。
   it('牙齿半边：HEAD 干净检出上那条腿必须绿（漂着的台账不许进库），改旧后同一行必须红', () => {
     const { legs } = hookLeg()
     const dir = mkdtempSync(join(tmpdir(), 'dcom-hook-'))
@@ -546,9 +553,18 @@ describe('E2 台账漂移挪到提交那一刻（钩子必须拦）', () => {
       addAll()
       expect(runLeg().status, '复原后必须重新变绿').toBe(0)
     } finally {
-      rmSync(dir, { recursive: true, force: true })
+      // Windows 上 rmSync 会撞 EPERM（临时目录里 git/pwsh 的句柄还没释放，实测 379s 那条腿
+      // 就是以这个形态红的 —— **不是判据失败**）。三条处置，缺一条都会把清理问题读成判据结论：
+      //   ① maxRetries/retryDelay 给足（node 对 EPERM/EBUSY 会重试）；
+      //   ② 仍失败就吞掉 —— 残留一个 temp 目录的代价，远小于把一次真跑读成"判据红"；
+      //   ③ 不进 catch 分支断言任何东西（清理不承担判据职责）。
+      try {
+        rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
+      } catch {
+        // 见 ②：temp 目录残留无害，读成失败有害
+      }
     }
-  }, 240_000)
+  }, 360_000)
 })
 
 /**
