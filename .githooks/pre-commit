@@ -29,9 +29,19 @@
 #   并且它**连坐**了 `tests/memoryPointerSync.test.js` 的 rc 断言（那条用例真跑生产判据、期望 rc=0）。
 #   ⇒ 断更是"提交那一刻就能拦"的事，不该等下一轮。**本腿只判不写**：指针缺了就地给出该补什么，不替人改外层台账。
 #   已知形态：外层目录不在本仓检出面里时 P2 判 UNVERIFIED（不判红）——那是未观测，不是通过，判据自己会点名。
+# ⑥是第九十五轮续加上的：**变异试验的收尾动作一直是手工的，已经漏了 5 次**。
+#   ① 还原源码丢末行换行 ×4（orders.js / products.js / reviews.js / docCommands.test.js）——
+#     这一格已由 verify:eol 的 E7 判据守着（它红了 4 次全抓到），本腿**不重复实现**；
+#   ② 仓根留 *.spec.ts 副本 ×1 —— 那次全量跑时 vitest 报 Failed to resolve import "./lib"，
+#     是**跑到一半才现形**，而不是提交时。
+#   ⇒ ②这一格没有任何判据守，本腿补上；同时拦 *.bak / *.orig 这类变异试验常用的备份后缀。
+#   为什么只查这两类而**不查末行换行**：不要在工具里重造判据（E7 已覆盖），且 git diff 的解读
+#   因场景而异（未提交改动本来就合法），在这里再判一次只会制造误报——一个动不动假红的守卫，
+#   下一轮就会被 --no-verify 绕过去，比没有更糟。
 set -e
 node scripts/check-staged-syntax.mjs
 node scripts/scan-secrets.mjs --staged
 node scripts/check-memory-volume.mjs
 node scripts/check-doc-commands.mjs --staged --check
 node scripts/check-memory-pointer-sync.mjs
+node scripts/mutation-guard.mjs clean

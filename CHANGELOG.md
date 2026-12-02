@@ -1,5 +1,11 @@
 ## [未发布]
 
+- **cli-leg 欠账归零（变异收尾守卫的连带修复）**：上一轮给 `mutation-guard` 加 `clean` 子命令并写了 spawn 它的 `tests/mutationGuardClean.test.js`，但两处 `spawnSync` 没接 `assertCliRan` 守卫 —— CLI 腿欠账判据当场把 `unguardedMax 0/0` 顶成 `1/0`，RED。这个判据是自证的：加测试时我根本没想到登记册/欠账要动，它自己发现了。修法按仓内既有惯例走：两处 spawn 各包一层 `assertCliRan(..., { label })`，欠账立刻回到 `0/0`（已接守卫 42→43），三条相关测试 17 条全绿。
+
+- **变异试验收尾清场守卫 + 接进 pre-commit（第 95 轮续）**：变异试验有两个收尾动作一直是手工的，**已经漏了 5 次**——① 还原源码丢末行换行 ×4（已由 `verify:eol` 的 E7 判据守着，它红了 4 次全抓到）；② **仓根留 `*.spec.ts` 副本 ×1**，那次全量跑时 vitest 报 `Failed to resolve import "./lib"`，是跑到一半才现形而不是提交时。②这一格此前**没有任何判据守**。
+  `scripts/mutation-guard.mjs` 加第三个子命令 `clean`：只查两类**高置信**残留（仓根非 `tests/` 出现 e2e spec 副本、工作树里的 `*.bak` / `*.orig`），不改任何东西、只报告 + rc=1。**刻意不查末行换行**——那一格 E7 已覆盖，在工具里重造判据是重复实现；且 `git diff` 的解读因场景而异（未提交改动本来就合法），再判一次只会制造误报。**一个动不动假红的守卫，下一轮就会被 `--no-verify` 绕过去，比没有更糟。**
+  接进 `.githooks/pre-commit` 作第 ⑥ 腿（前五腿：暂存区语法 / 密钥扫描 / 记忆卷 4KB / 文档台账 / 轮次指针），并做了**端到端验证**：复制一个 spec 到仓根后 `git commit` 被当场拦下（rc=1 并点名文件），提交没有产生；清掉后重新变绿。另加 `tests/mutationGuardClean.test.js` 5 条（含「清掉后必须重新变绿」——防判据恒红，以及「用法串必须带 clean」——防新子命令等于没文档）。
+
 - **e2e-real 三面交叉对账（第 95 轮续）**：已有四份判据各守一个面（`actionCoverage` 守 action⇄登记册、`e2eSpecRegistry` 守 spec⇄登记册、`e2eLoginBuckets` 守登录路径、`mutation-guard` 守变异还原），但它们**互不知情**——没人保证「登记册说 `covered` 的 action，真的出现在某个**已登记**的 spec 里」。现状 `actionCoverage` 扫的是全部 spec 文件，不区分登记与否 ⇒ 一个未登记的野 spec 可以悄悄替某个 action 顶包，两份台账各自都绿。新增 `tests/e2eCrossSurface.test.js` 五条把这个缝补上：分母非空、登记册 spec 必须在磁盘上、**每个 `covered` 的 action 必须出现在已登记的 spec 里**、**未登记的 spec 不许携带 action 调用**（否则能替人顶包）、`covered-by-ui` 的 action 不许在 spec 里以 `action:` 形式出现（那是分类错，应升进 `covered`）。
   三条变异各自精确点红：塞一个带 `action:` 的未登记 spec ⇒「未登记的 spec 不许携带 action 调用」；把 `batchDeleteProducts` 字面量换掉 ⇒「这些 action 被登记为 covered，但只在未登记的 spec 里出现」；给 `covered-by-ui` 档加一条 `getProducts` ⇒「应升进 covered」。
   顺带**自证了新工具**：这轮改文件时又丢了一次末行换行（`docs/e2e-action-coverage.md` / `batch-delete.spec.ts`），正是上一轮 `mutation-guard` 要治的病。这次是 `git status` 先报出来的，补上即净 —— 说明工具没白写，但也再次说明**判据比工具可靠**（工具要人记得用）。

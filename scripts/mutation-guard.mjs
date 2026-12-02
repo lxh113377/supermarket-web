@@ -16,8 +16,8 @@
  * 用 `git diff` 比会把这些改动一起算进去，分不清「变异残留」与「本来就有的改动」。
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -60,7 +60,59 @@ if (cmd === 'snapshot') {
     process.exit(1);
   }
   console.log('[mutation-guard] PASS：' + Object.keys(snap).length + ' 个文件都已还原（sha256 逐个相符）');
+} else if (cmd === 'clean') {
+  /**
+   * 变异试验的**收尾清场检查**（第 95 轮续，动因见下）。
+   *
+   * 一手动因：变异试验有两个收尾动作是**手工**的，已经漏了 5 次：
+   *   ① 还原源码时丢末行换行 —— 4 次（orders.js / products.js / reviews.js / docCommands.test.js）；
+   *   ② 仓根留下 \`*.spec.ts\` 副本 —— 1 次（全量跑时 vitest 报 Failed to resolve import "./lib"）。
+   * 每次都靠偶然发现（git status / 全量跑报错），不是靠机制。
+   *
+   * 本命令只查两类**高置信**残留，刻意保守（误报比漏报更伤，见下）：
+   *   - 仓根（非 tests/ 下）出现 e2e spec 副本：正常结构里 e2e spec 只允许在 tests/e2e-real/；
+   *   - 工作树里出现 \`*.bak\` / \`*.orig\` 这类变异试验常用的备份后缀。
+   * 不改任何东西，只报告 + rc=1。
+   *
+   * **为什么不查「末行换行」**：那个由 \`verify:eol\` 的 E7 判据守着，已经红了 4 次全都抓到。
+   * 再在这里查一遍是重复实现，而且 \`git diff\` 的解读因场景而异（未提交改动本来就合法）。
+   * 判据比工具可靠——这条也适用于「不要在工具里重造判据」。
+   */
+  const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const offenders = [];
+
+  // ① 仓根（非 tests/）出现 e2e spec 副本
+  const walkRoot = (dir, depth) => {
+    if (depth > 1) return;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.name === 'node_modules' || e.name.startsWith('.') || e.name === 'tests') continue;
+      const full = join(dir, e.name);
+      if (e.isDirectory()) walkRoot(full, depth + 1);
+      else if (/\.spec\.ts$/.test(e.name)) offenders.push(relative(ROOT, full) + '（e2e spec 只允许在 tests/e2e-real/）');
+    }
+  };
+  walkRoot(ROOT, 0);
+
+  // ② 工作树里的备份后缀残留
+  const walkBak = (dir, depth) => {
+    if (depth > 3) return;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if (e.name === 'node_modules' || e.name === '.git' || e.name === 'dist' || e.name === 'dist-real' || e.name.startsWith('.tmp')) continue;
+      const full = join(dir, e.name);
+      if (e.isDirectory()) walkBak(full, depth + 1);
+      else if (/\.(bak|orig)$/.test(e.name)) offenders.push(relative(ROOT, full) + '（变异试验的备份残留）');
+    }
+  };
+  walkBak(ROOT, 0);
+
+  if (offenders.length) {
+    console.error('[mutation-guard] clean FAIL：变异试验有残留没清场');
+    for (const o of offenders) console.error('  - ' + o);
+    console.error('  修法：确认这些文件不是变异试验的临时产物后删除；末行换行由 verify:eol 的 E7 判据守，不在此重复。');
+    process.exit(1);
+  }
+  console.log('[mutation-guard] clean PASS：无变异残留（仓根无 spec 副本、无 *.bak/*.orig）');
 } else {
-  console.error('[mutation-guard] 用法：snapshot <文件...> | verify');
+  console.error('[mutation-guard] 用法：snapshot <文件...> | verify | clean');
   process.exit(2);
 }

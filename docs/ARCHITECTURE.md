@@ -84,7 +84,7 @@ functions/lib/
 | 契约漂移 | `api-contract.mjs` | action 集合/写标记/白名单三方对账（/web 35 + /pub 9） |
 | schema 漂移 | `check-schema-drift.mjs`（`verify:schema`） | 迁移引入的表/索引/列必须在 `schema.sql` 就位 |
 | 类型 | 双 tsconfig（前端 + functions） | TS 7 strict 0 错 |
-| 单测 | vitest（161 文件 2,232 用例）+ coverage(v8) | 组件/域逻辑/前后端 parity；阈值棘轮 79/72/74/80（只升不降） |
+| 单测 | vitest（163 文件 2,232 用例）+ coverage(v8) | 组件/域逻辑/前后端 parity；阈值棘轮 79/72/74/80（只升不降） |
 | 后端契约 | `verify-backend.mjs`（node:sqlite 模拟 D1） | 212 断言：鉴权/限流/状态机/审计/写失效 + 每 action SQL 语句峰值基线（`docs/sql-baseline.json`） |
 | 依赖 license | `check-licenses.mjs` | 生产树 GPL/LGPL/AGPL/SSPL/Elastic 与未知许可一律拦 |
 | CHANGELOG | `check-changelog.mjs` | 触及 `src\|functions` 却没写变更记录 → 红（`--relaxed` 留 warning 逃生门） |

@@ -37,6 +37,7 @@
     "serve:real": "node scripts/local-real-backend.mjs --dir dist-real --port 5183",
     "mutation:snapshot": "node scripts/mutation-guard.mjs snapshot",
     "mutation:verify": "node scripts/mutation-guard.mjs verify",
+    "mutation:clean": "node scripts/mutation-guard.mjs clean",
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "check:cycles": "node scripts/check-import-cycles.mjs",
     "gen:api-contract": "node scripts/api-contract.mjs --write",
