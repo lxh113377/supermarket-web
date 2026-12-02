@@ -1,5 +1,9 @@
 ## [未发布]
 
+- **关键文件结构地板（第九十五轮续）**：两轮各栽一次整文件重写截断（1042→812 行、235→5 个标题），共丢 6010 行；写检查时**我自己又当场截断了一次** ciWorkflow.test.ts（1044→813 行），而且这次 describe 数没掉（仍有 11 个 ≥ 地板 10）—— 单靠结构锚点会漏。
+  新增 `scripts/check-structural-floor.mjs`：三个关键文件（CHANGELOG.md / ciWorkflow.test.ts / memory/07-next-steps.md）各设**结构锚点 + 行数双地板**，只许升不许降（调低要显式改并写理由）。第三次事故证明必须双地板：`describe` 数没掉但行数掉了，光数锚点抓不到。变异四腿：标题砍到 5 ⇒「只有 5 个，地板 235」；文件没了 ⇒ fail-closed；行数砍到 813 而 describe 仍 11 ⇒「只有 813 行，地板 1000」；清场后重新变绿。
+  接线照例全走一遍：npm 脚本 + 本地 verify 链 + CI gates + REQUIRED_STEPS（86→87 步）；`gate-parity` 0 错位、`governance` F2 再更新 gateScripts 82→83 / verifyLegs 47→48。
+
 - **人读版 API 文档漂移检查（第九十五轮续）**：三份 API 面里，机器契约 `api-contract.json` 有 `verify:contract`、`openapi.json` 有 `verify:openapi`，**唯独人读版 `docs/API.md` 没有任何漂移判据**。实测它停在 2026-10-22，而 `gen-api-doc.mjs` 每次运行都写当天日期 ⇒ 跨天不重跑就静默过期。新增 `scripts/check-api-doc.mjs`：拿生成器输出与在册文件逐字节比，**只忽略天生易变的「生成时间：YYYY-MM-DD」行**（借 `check-doc-commands.mjs` 的 `observed_utc` 惯例），接进 CI gates + `REQUIRED_STEPS`（接线本身由 `tests/ciWorkflow.test.ts` 守着）。
   判据自证三条各自点红：删掉目标文件 ⇒ rc=2 不判绿；篡改正文 ⇒ rc=1 且点名第一处差异在第几行；**只改生成日期到 2099-01-01 ⇒ 必须仍绿**（否则归一化空转、跨天必假红）。末条「清场后重新变绿」防判据恒红。
   **接线三连红，全部是既有判据抓到的**：`head-closure` H2「链上引用但 git 不跟踪」⇒ 新脚本先 `git add`；`cli-entrypoints` G9「派生风险 33 ⇄ 登记 32」⇒ 进风险分类表；**`check-gate-parity`「CI 有一步、本地三条链连基命令都没有」** ⇒ 光加别名不够，还得把 `npm run verify:api-doc` 接进本地 `verify` 链。三条都是接新判据最容易漏的配套动作，又一次印证「判据比人记得准」。

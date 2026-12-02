@@ -156,6 +156,10 @@ jobs:
       # 跨天不重跑就静默过期。本检查忽略天生易变的生成时间行，其余逐字节对生成器输出。
       - name: API doc drift check (docs/API.md)
         run: npm run verify:api-doc
+      # 第 95 轮续：两轮各栽一次整文件重写截断（1042→812 行、235→5 标题），共丢 6010 行。
+      # 病根都是 read 按行数组 + join 重建整文件。地板只许升不许降，调低要显式改并写理由。
+      - name: Structural floor gate (critical files)
+        run: npm run verify:structure
 
       # 第七十三轮 I-73-4：这两条闸第七十二轮就立了，但**只活在本地链**
       # （`grep -rn "contract-diff|gate-parity" .github/workflows/` 命中 0）。
