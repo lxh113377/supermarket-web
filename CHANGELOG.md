@@ -1,5 +1,10 @@
 ## [未发布]
 
+- **给「假 flake」立判据 + 压到排除上限 3（第 95 轮续）**：上一轮查清那条 flake 的真根因（表单登录是浏览器导航请求，带不上 `CF-Connecting-IP` ⇒ 所有 spec 挤进默认桶）。这一轮把它变成机器面：`tests/e2eLoginBuckets.test.js` 扫所有 `tests/e2e-real/*.spec.ts`，四类断言 —— 分母非空、**不得用 `getByLabel('管理密钥')` 走表单登录**、必须声明 `bucketOf(...)` 与 `const BUCKET`、豁免必须真在走表单（防幽灵豁免）。豁免表只允许 `session-token.spec.ts`，理由写在代码里：它验的正是表单那条链，改成 API 直调等于换掉被测对象。
+  三条变异各自精确点红：把 `loginVia` 改回表单 ⇒「不得用表单登录（导航请求带不上 CF-Connecting-IP）」；`bucketOf(...)` 换成裸 IP ⇒「没有 bucketOf ⇒ 请求全落默认桶」；给已改 API 的 spec 挂幽灵豁免 ⇒「已不再走表单登录，请把豁免删掉」。
+  同轮压最后一格：`seedReviews` 的排除理由是「运维命令，不是顾客/商家路径」—— 但它的**非空守卫幂等性**（`if (count.c > 0) return { added: 0, skipped: true }`）值得钉：它是部署后人工步骤，最容易被「再跑一次保险」地重跑，守卫失效就会把同一批种子灌多遍。变异去掉守卫 ⇒「表已非空却没 skipped」。覆盖地板 33 → **34**，排除上限 4 → **3**。
+  另顺手清掉上一轮变异残留：三份 `functions/lib/actions/*.js` 只剩末行换行差异（`\\ No newline at end of file`），不是代码改动。
+
 - **压到排除上限 4 + 修掉限流桶的根本错法（第 95 轮续）**：`batchDeleteProducts` 上一轮的排除理由是「批量删是 `deleteProduct` 的循环封装，无独立分支」—— 不成立。它有单删完全没有的三件事：`BATCH_DELETE_MAX=200` 上限、**去重**（`new Set`，重复 id 只算一次）、以及不变式 `deleted + failed === 去重后请求数`（`deleted` 取「批量前查到的存在集合」而不是 `meta.changes`，源码注释：各环境口径不一甚至可能为 null）。第三条尤其值得钉：写反了管理端就显示「删了 5 个、失败 0 个」而实际只删了 3 个。变异：`deleted = ids.length` ⇒「deleted 应为 2」；上限 `>` 写成 `>=` ⇒「刚好 200 个被拒了」。
   ⚠️ **真正的收获是查清了一条一直在治标没治本的 flake**：各 spec 原来自行 `page.goto('/#/admin')` + 填表登录，而 `CF-Connecting-IP` 只能由 `page.evaluate` 里的 fetch 手动带 —— **表单登录是浏览器导航请求，带不上这个头**，于是 7 个 spec 全部落进桩的默认桶 `127.0.0.1`，第 6 个必被 `rate:login`（60s/5 次）限流。现象是「后台页签没出现」，一直被我当成偶发 flake 重跑。修法：`lib.ts` 增 `loginVia`（走 API 直调，能带头），6 个 spec 改用它；`session-token.spec.ts` **刻意保留走表单**，因为它要验的正是表单那条链。另把 `bucketOf` 从散列改成**显式查表**——散列第一版算出 276/290 这种非法 IP，第二版仍在小样本里撞过一次。
   效果：全量从 57s 降到 **19~30s**，连跑 3 次 34 passed（30.0s / 20.6s / 18.3s）。覆盖地板 32 → **33**，排除上限 5 → **4**。

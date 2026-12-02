@@ -125,3 +125,29 @@ test.describe('超时未付盘点（只读但要做分档判断）', () => {
     expect(Number((sa.data || []).find((p) => p._id === 'p005')?.stock), 'stalePendingReport 动了库存').toBe(s0)
   })
 })
+
+test.describe('运维命令的幂等性（上一轮误判为不是顾客路径）', () => {
+  /**
+   * seedReviews 上一轮被登记成 excluded，理由是「运维命令，不是顾客/商家路径」。
+   * 但它的**幂等性**恰恰值得钉：
+   *   if (count && count.c > 0) return { added: 0, skipped: true }
+   * 一旦这个守卫失效，重复跑就会把同一批种子灌多遍 —— 而它是部署后人工步骤，
+   * 最容易被「再跑一次保险」地重跑。夹具里已有 2 条 review，正好能验这个分支。
+   */
+  test('评价表非空时 seedReviews 必须 skipped 且不新增', async ({ page }) => {
+    const token = await ensureLogin(page)
+    const before = await call(page, '/web', { action: 'getAllReviews', adminKey: token, payload: {} }, BUCKET)
+    expect(before.code).toBe(0)
+    const n0 = (before.data || []).length
+    // 前置：必须非空，否则测的是「空表灌种子」那条路（另一个分支，且会破坏后续用例的数据面）
+    expect(n0, '评价表为空 ⇒ 本用例测不到「非空守卫」这条分支').toBeGreaterThan(0)
+
+    const r = await call(page, '/web', { action: 'seedReviews', adminKey: token, payload: {} }, BUCKET)
+    expect(r.code, 'seedReviews 失败：' + (r.errorCode || r.message)).toBe(0)
+    expect(r.data.skipped, '表已非空却没 skipped ⇒ 重跑会把种子灌多遍').toBe(true)
+    expect(r.data.added, 'skipped 时 added 必须为 0').toBe(0)
+
+    const after = await call(page, '/web', { action: 'getAllReviews', adminKey: token, payload: {} }, BUCKET)
+    expect((after.data || []).length, '评价条数变了 ⇒ 幂等守卫失效').toBe(n0)
+  })
+})
