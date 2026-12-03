@@ -984,10 +984,14 @@ describe('CI 的时间上界与浏览器下载单一逻辑（G-72-1）', () => {
     expect(bare, `裸 npx playwright install 回来了 ⇒ 6 小时挂死请回来：${bare.join(' | ')}`).toEqual([])
 
     const refs = ci.split('\n').filter((l) => l.includes(BROWSER_SCRIPT) && /run:/.test(l))
-    // 第七十三轮 I-73-1 后是 **4** 处：browser-install 真下载一次 + 三个 Playwright job 各调一次
+    // 第七十三轮 I-73-1 后是 4 处：browser-install 真下载一次 + 三个 Playwright job 各调一次
     // （命中缓存时 `npx playwright install` 自身幂等，不再拉 CDN）。
-    // 这条计数判的是"逻辑只有一份脚本"，不是"只调用一次" —— 别把两者混成一句话。
-    expect(refs.length, 'ci.yml 里引用安装脚本的 run 行数不对').toBe(4)
+    // 第 96 轮 R9 增至 **5** 处：gates job 也要真 Chromium（生产产物冒烟 smoke-dist.mjs
+    // 必须打开真浏览器才能发现 R8 那三个"静态测试全绿但上线即坏"的 bug）。
+    // 增加的这一处**同样只调那一份脚本**，没有新写安装逻辑 ——
+    // 这条计数判的是"逻辑只有一份脚本"，不是"只调用一次"；增调用点要同步改这里，
+    // 但绝不允许回到裸 `npx playwright install`（上面那条 bare 断言继续拦）。
+    expect(refs.length, 'ci.yml 里引用安装脚本的 run 行数不对').toBe(5)
 
     // 脚本必须在**提交面**里解得出：未跟踪文件在 CI 检出里根本不存在（pre-push 的 head-closure 同理）。
     const tracked = execFileSync('git', ['ls-files', '--error-unmatch', BROWSER_SCRIPT], { cwd: join(WF_DIR, '..', '..'), encoding: 'utf8' })

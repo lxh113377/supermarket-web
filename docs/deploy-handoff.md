@@ -1,6 +1,6 @@
 # 部署卡点交接清单（自动生成，勿手改）
 
-> 生成时：HEAD=2f91246｜线上=1a836c3｜落后 88 个提交
+> 生成时：HEAD=0f6fc7f｜线上=1a836c3｜落后 91 个提交
 
 ## 一句话卡点
 
@@ -14,11 +14,11 @@ runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
 2. 给它补 Account:Cloudflare Pages:Edit 权限（保留现有 Account Analytics:Read）；
 3. GitHub 仓库 Settings → Secrets → Actions → 用补全权限后的 token 更新 CLOUDFLARE_API_TOKEN；
 4. 在 Actions 手动重跑最新 CI 的 deploy job（或直接 push 一笔空提交触发）；
-5. 验证：curl -s https://supermarket-web.pages.dev/_health 回的 deploy 字段应变成 2f91246。
+5. 验证：curl -s https://supermarket-web.pages.dev/_health 回的 deploy 字段应变成 0f6fc7f。
 
 ## 为什么要尽快补
 
-线上落后 88 个提交，其中影响用户的不只是测试/判据：
+线上落后 91 个提交，其中影响用户的不只是测试/判据：
 
 | 提交 | 用户可感知的变化 |
 |---|---|
@@ -31,6 +31,7 @@ runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
 ## 实测原始清单
 
 ```
+964953c perf(images): 展台图去随机化尾部（P90 51.6->27.6KB）+ 修 R7 两个真 bug
 f97c5b3 perf(images): 首屏图补 520w 中档（Image 191->79KB，FCP 1188->900ms）
 fff1f7f perf(images): srcset 修说谎的宽度 + 新增 520w 中档（DPR3 手机省 46%）
 074b401 perf(css): 动画只走合成层 + 立「动画属性闸」（第 96 轮 R3）

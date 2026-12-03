@@ -1,5 +1,11 @@
 ## [未发布]
 
+- **第 96 轮 R9：给判据体系补上「真跑一次浏览器」这一层（2026-12-04）**：R8 一轮里出了三个**上线即坏、但 172 个静态测试全绿**的 bug（CSP 拦掉 `<link onload>` 致 88.7KB 异步 CSS 从未生效 / `MarketHero` 漏 import 致整个 HomePage 被 ErrorBoundary 接住 / 候选池与组件过滤口径不一致致展台图一个都不渲染）。共同点：**只在真浏览器 + 真 dist 产物上才暴露**。现有 31 个 e2e spec 跑的是 vite dev server（dev 不内联 CSS、不拆 critical、CSP 也不同），产物层面的病它看不见。
+  新增 `scripts/smoke-dist.mjs`（`npm run verify:smoke-dist`，实测单跑 3.8s）：起一个与 Cloudflare Pages **同口径（br 压缩）**的静态服务器，用真 Chromium 打开 `dist/index.html`，四腿断言 —— R1 无未捕获异常与 CSP 违规 / R2 首屏真有内容（白屏与 ErrorBoundary 兜底都算失败）/ R3 异步 CSS 真生效（媒体已切 all 且已解析出规则）/ R4 展台图真渲染且有 srcset。
+  **三条腿全部用负例演习过**（把对应 bug 灌回产物副本，确认各自判红，正例同时保持全绿）：CSP bug ⇒ R1+R3 双红；池子交集为空 ⇒ R4 红；注入未定义引用造 ReferenceError ⇒ R2+R4 红（R1 不红是因为 ErrorBoundary 接住了异常，这正是 R2 存在的理由：文本 84 字 vs 正常 780 字）。R3 原先按 `id` 找异步样式表，负例里 id 一变就失明 ⇒ 改成**按 href 找**（判的是"异步样式表生效了没"这件事本身，不是实现细节）。
+  接线：CI 的 gates job 此前**不装 Chromium**，直接跑会 rc=2（"没跑成"不是"通过"）⇒ 补 `ci-install-browser.sh` 一步 + 新 step 放在 Build 之后；按 cli-entrypoints 登记「不可子进程豁免」与风险表（`http-server`）；按 `gate-parity` 归入 `NON_JUDGE`（需 dist 产物，与 `check-bundle-size` 同族，放进 `npm run verify` 会随产物存在与否抖动）。
+  **另外修掉一条 CI 长期假红**：R7/R8 两个 python 测试在 CI 上 7 条断言全红，根因是 `tests/helpers/python.js` 的探测只查「python 能跑」，没查「Pillow 能 import」——runner 上 python 在、Pillow 不在，探测判定"有 python"后走真跑分支，脚本自己打「需要 Pillow」并 rc=2。**探测判据必须等于实际执行所需的前提**，否则只是把假红推迟一层。修法两件一起做：探测命令改为 `import PIL; print(1)`（装不上就具名 skip，不静默变绿），同时 CI 加 `pip install Pillow` 让这两条腿**真的跑起来**而不是靠 skip 过关。
+
 - **第 96 轮 R8：展台图去随机化尾部（P90 51.6→27.6KB）+ 修 R7 留下的两个真 bug（2026-12-04）**：查「为什么每次量首屏都得到不同的数」时定位到真因 —— 展台「今日三件」是随机的（设计如此，有专门的随机性活体腿守着），但池子里 26 张 mid/ 图从 **12.0KB 到 66.3KB 差 5.5 倍**。6000 次开屏模拟：**P10 18.1 / P50 30.6 / P90 51.6KB**，P90 比 P50 多 69%。同一张首页，有人下 12KB 的图、有人下 66KB。
   解法**不动随机体验，只收窄随机范围**：新增 `scripts/gen-exhibit-candidates.mjs`，按 mid/ 真实字节数生成候选清单（阈值 30KB），保留 10/25 候选 ⇒ 三件组合仍有 720 种。**P90 51.6→27.6KB（−47%）、极差 33.6→15.5KB（抖动 −54%）**；真机 8 次开屏全部不同、全部落在候选池内。
   **顺带抓到并修掉 R7 留下的两个真 bug**（都是上线即坏、但本地判定全绿）：

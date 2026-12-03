@@ -47,6 +47,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # 生产产物冒烟要真 Chromium（第 96 轮 R9）。gates job 此前不装浏览器，
+      # 直接跑 verify:smoke-dist 会因缺浏览器判 UNVERIFIED/rc=2（那是"没跑成"，不是"通过"）。
+      # 用仓内既有的受预算/重试/产物校验保护的安装脚本，与三个 e2e job 同一条通路。
+      - name: Install Chromium (bounded + retried + artifact-verified)
+        run: bash scripts/ci-install-browser.sh
+
       # 打印页 = 外站「校园打印」应用（vendored 静态面 public/{shared,user} + print/index.html）。
       # 「必须与上游仓库一直一致」这条要求由 scripts/print-parity.mjs 当机器闸；闸的权威源
       # 在 CI 里 = 当场浅克隆的上游（公开仓、零凭据）。取不到上游时判据记 UNVERIFIED/rc=2，
@@ -132,6 +138,13 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.12'
+
+      # Pillow 是图片维护脚本的硬依赖（shrink-exhibit-images.py / gen-mid-images.py 都要 import PIL）。
+      # 第 96 轮 R9 一手：runner 上 python 在、Pillow 不在 ⇒ 那两个测试的探测判定"有 python"
+      # ⇒ 走真跑分支 ⇒ 脚本自己打「需要 Pillow」并 rc=2 ⇒ 7 条断言全红。
+      # 装上是让那两条腿在 CI 上**真的跑起来**，而不是靠 skip 变绿。
+      - name: Install Pillow (image maintenance scripts' dependency)
+        run: python -m pip install --quiet --disable-pip-version-check Pillow
 
       - name: Product image assets gate (npm run verify:images)
         run: npm run verify:images
@@ -262,6 +275,17 @@ jobs:
         env:
           VITE_CB_API_BASE: https://supermarket-web.pages.dev/web
           VITE_CB_PUBLIC_API_BASE: https://supermarket-web.pages.dev/pub
+
+      # 生产产物冒烟（第 96 轮 R9）：R8 一轮里出了三个「上线即坏、但 172 个静态测试全绿」
+      # 的 bug（CSP 拦掉内联 onload 致异步 CSS 从未生效 / 漏 import 致白屏 / 池子交集为空致展台
+      # 一个都不渲染），共同点是**只在真浏览器 + 真 dist 产物上才暴露**。现有 31 个 e2e spec
+      # 跑的是 vite dev server，产物层面的病看不见。这一步用真 Chromium 打开 dist/index.html，
+      # 断言：无未捕获异常与 CSP 违规 / 首屏真有内容 / 异步 CSS 真生效 / 展台图真渲染。
+      # 三条腿都用负例演习过（把对应 bug 灌回产物，确认各自判红）。
+      - name: Production artifact smoke (real Chromium on dist)
+        run: npm run verify:smoke-dist
+        env:
+          SMOKE_CHANNEL: chromium
 
       # 体积预算（P1-B2）：build 之后按 gzip 首屏体积卡阈值，防体积悄悄回归
       - name: Bundle size budget (gzip, first-load)

@@ -123,7 +123,8 @@
     "maintain:shrink-images": "python scripts/shrink-exhibit-images.py",
     "maintain:gen-mid": "python scripts/gen-mid-images.py",
     "verify:first-paint": "node scripts/check-first-paint-budget.mjs",
-    "maintain:exhibit-candidates": "node scripts/gen-exhibit-candidates.mjs"
+    "maintain:exhibit-candidates": "node scripts/gen-exhibit-candidates.mjs",
+    "verify:smoke-dist": "node scripts/smoke-dist.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.1",

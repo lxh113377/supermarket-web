@@ -98,6 +98,17 @@ function render(kept) {
 
 function main() {
   const check = process.argv.includes('--check')
+  // 输入面自检（第 96 轮 R9，被「缺输入面探针」抓到）：
+  // 本件用**脚本位置推导的绝对路径**读 seed 与图片，所以从任何目录跑都能"成功" ——
+  // 但那么一来，在只有 scripts/ 的空目录里它也会 rc=0 并写出清单，
+  // 于是一个「拿不到输入面却返回通过」的判据诞生了（正是探针要拦的形态）。
+  // 明写：必须在仓库根跑。这不是形式主义 —— 生成器写的是 src/data/ 下的受版本控制文件，
+  // 认错根目录就会写到别处去。
+  if (!existsSync(path.join(root, 'src', 'data', 'products-seed.ts')) || !existsSync(path.join(root, 'public', 'images'))) {
+    console.error('[exhibit-candidates] 缺输入面：找不到 src/data/products-seed.ts 或 public/images（cwd=' + process.cwd() + '，repoRoot=' + root + '）')
+    console.error('  ⇒ 请在仓库根目录运行：node scripts/gen-exhibit-candidates.mjs')
+    return 2
+  }
   const { orders, kept, dropped } = buildCandidates()
   if (orders.length === 0) {
     console.error('[exhibit-candidates] 取数面为空（seed 里没有 snacks 商品）=> 未观测，不写清单')

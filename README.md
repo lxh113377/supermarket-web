@@ -79,6 +79,7 @@
 | `npm run verify:roundtrips` | check-d1-roundtrips.mjs |
 | `npm run verify:sbom` | check-sbom.mjs |
 | `npm run verify:schema` | check-schema-drift.mjs |
+| `npm run verify:smoke-dist` | smoke-dist.mjs |
 | `npm run verify:structure` | check-structural-floor.mjs |
 | `npm run verify:volume` | check-memory-volume.mjs |
 <!-- gate-table:end -->

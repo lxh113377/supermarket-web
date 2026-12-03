@@ -1,7 +1,7 @@
 {
   "schema": "chaoshi-escape-hatch-remote-v1",
   "note": "`node scripts/check-escape-hatch-log.mjs --update-remote` 生成；联网取数（gh api），**永不进阻断链**（网络不通时它会把一次正常提交判红而本地无可自愈处置，户内规⑩）。判决面 = `.ci/contract.json` 的 `workflow` 字段（当前 CI）；别的 workflow 的红只作旁证印出、不进判决（C9 判覆盖：账本有而读数无 = 未覆盖，读数有而账本无 = 死读数；C10 判结论：判决面 RED 且无 `disposition.why` = 待处置）。",
-  "generatedUtc": "2026-12-03T20:52:00.193Z",
+  "generatedUtc": "2026-12-03T22:25:01.597Z",
   "scopeWorkflow": "CI",
   "repository": "https://github.com/lxh113377/supermarket-web.git",
   "rows": [
@@ -1961,14 +1961,10 @@
     {
       "id": "R#138",
       "head": "2261b2f3e070a8fdab8f7c28bdec0d1c9ff69698",
-      "state": "CANCELLED",
+      "state": "UNVERIFIED",
       "ok": false,
       "unverified": true,
-      "scope": "CI",
-      "failingRuns": [],
-      "cancelledRuns": 1,
-      "sideRed": [],
-      "detail": "#138 head=2261b2f branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+      "detail": "#138 head=2261b2f ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
     },
     {
       "id": "R#139",
@@ -2569,16 +2565,10 @@
     {
       "id": "R#176",
       "head": "8470c50cbf8ca8eb2b054275977f83a29ac7db06",
-      "state": "RED",
+      "state": "UNVERIFIED",
       "ok": false,
-      "unverified": false,
-      "scope": "CI",
-      "failingRuns": [
-        "CI"
-      ],
-      "cancelledRuns": 0,
-      "sideRed": [],
-      "detail": "#176 head=8470c50 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "unverified": true,
+      "detail": "#176 head=8470c50 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过",
       "disposition": {
         "why": "run 47164731822：gates / browser-install / e2e / e2e-cloud-stub / visual 五 job 全 success，唯一红是 deploy = 仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据；本机四条通道实测全封死）。本笔只改治理账（逃生门记录 + 读数册），代码与判据未动；复算：gh run view 47164731822 --json jobs。",
         "until": ""
@@ -2713,6 +2703,96 @@
     {
       "id": "R#186",
       "head": "fd754e89b71a4613690788e7daf232a98f2b537d",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#186 head=fd754e8 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "`gh run view 47199298264 --json jobs` 实测 bad=2：gates=failure + visual=failure。gates 真因＝tests/shrinkExhibitImages.test.js 与 genMidImages.test.js 在 runner 上走到真跑分支后打「需要 Pillow」并 rc=2（探测只查 python 未查 Pillow）；R9 已把探测改为 `import PIL; print(1)` 并在 CI 加 `pip install Pillow`。visual 为该次产物差异连带。",
+        "until": "2026-12-31"
+      }
+    },
+    {
+      "id": "R#187",
+      "head": "f97c5b3ac337567b4ce15366fa092059e3928494",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#187 head=f97c5b3 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#188",
+      "head": "36a910947483009d7b665baf984e425b17e7549b",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#188 head=36a9109 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "`gh run view 47204864777 --json jobs` 实测 bad=2：gates=failure + visual=failure，与 fd754e8 同一根因（python 探测未覆盖 Pillow 依赖），R9 一并修掉。visual 属连带。",
+        "until": "2026-12-31"
+      }
+    },
+    {
+      "id": "R#189",
+      "head": "472682b10bfc43cffca7538195778176309b4c44",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#189 head=472682b branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#190",
+      "head": "2f9124678280cab95085a57c1759a3cc6cc3bb8a",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#190 head=2f91246 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "`gh run view 47209358609 --json jobs` 实测 bad=2：gates=failure + visual=failure。gates 失败明细实测为 7 条断言，全部落在那两个 python 测试上，首条报错文本 `[mid] 需要 Pillow：pip install Pillow` —— 即 runner 有 python 但没 Pillow。R9 修了探测判据（探测命令改成 import PIL）并给 CI 补 pip install Pillow，让这两条腿在 CI 上真跑而不是靠 skip。visual 属连带。",
+        "until": "2026-12-31"
+      }
+    },
+    {
+      "id": "R#191",
+      "head": "6c00918e6b359827a685518c544e08687eef9b36",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#191 head=6c00918 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#192",
+      "head": "0f6fc7f2c068af6a99b820aa1381a81368ec0693",
       "state": "PENDING",
       "ok": false,
       "unverified": true,
@@ -2720,7 +2800,7 @@
       "failingRuns": [],
       "cancelledRuns": 0,
       "sideRed": [],
-      "detail": "#186 head=fd754e8 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 0／未结束 1"
+      "detail": "#192 head=0f6fc7f branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 0／未结束 1"
     }
   ]
 }

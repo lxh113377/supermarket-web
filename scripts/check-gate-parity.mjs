@@ -32,7 +32,11 @@ export const REGISTRY = '.ci/contract.json'
 export const LOCAL_CHAINS = ['verify', 'preflight', 'preflight:ci']
 
 /** 不参与对齐的 CI step：不是判据（构建/上传/开关/注释/登录）。 */
-const NON_JUDGE = /^(Build|Upload|Set up|Dependency audit \(full|Secret scan$|Checkout|Complete|Install)/
+// 「需要 dist 产物才能在本地跑」的判据也归这一类：本机 verify 链不 build，
+// 它们进本地链只会拿到假红/假绿。判据本身仍由 CI 在 Build 之后真跑。
+// （第 96 轮 R9：Production artifact smoke 就是这一族 —— 它读 dist/index.html，
+//  单跑 3.8s，但本地无产物时按 rc=2 fail-closed，放进 verify 链等于让整条链随产物存在与否抖动。）
+const NON_JUDGE = /^(Build|Upload|Set up|Dependency audit \(full|Secret scan$|Checkout|Complete|Install|Production artifact smoke)/
 
 /**
  * 从 ci.yml 的 `gates` job 里抽出判据型 step 的 (stepName, command)。
