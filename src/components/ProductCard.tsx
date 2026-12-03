@@ -75,7 +75,7 @@ function ProductCard({ product, quantity, onAdd, onRemove }: ProductCardProps) {
           <img
             src={imgSrc}
             srcSet={imgSrcSet}
-            sizes="(max-width: 639px) 46vw, (max-width: 1023px) 30vw, 240px"
+            sizes="(max-width: 639px) 44vw, (max-width: 1023px) 31vw, 20vw"
             width={400}
             height={400}
             alt={product.name}

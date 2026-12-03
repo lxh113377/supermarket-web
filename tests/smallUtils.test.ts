@@ -45,7 +45,7 @@ describe('images URL 拼装', () => {
     expect(productImageUrl(12)).toBe('/images/12.webp')
     expect(productImageUrl('12')).toBe('/images/12.webp')
     expect(productThumbUrl(' 12 ')).toBe('/images/sm/12.webp')
-    expect(productSrcSet(12)).toBe('/images/sm/12.webp 400w, /images/12.webp 800w')
+    expect(productSrcSet(12)).toBe('/images/sm/12.webp 400w, /images/mid/12.webp 520w, /images/12.webp 800w')
   })
 
   it('order 为 0 是合法编号，不得当假值丢掉', () => {

@@ -64,7 +64,8 @@ describe('信息展示', () => {
     const { container } = setup()
     const img = container.querySelector('img')!
     expect(img.getAttribute('src')).toBe('/images/12.webp')
-    expect(img.getAttribute('srcset')).toBe('/images/sm/12.webp 400w, /images/12.webp 800w')
+    // 第 96 轮 R5：srcset 增加 520w 中档（DPR3 手机需要 510px，只有 400/800 两档会跨到 800w）
+    expect(img.getAttribute('srcset')).toBe('/images/sm/12.webp 400w, /images/mid/12.webp 520w, /images/12.webp 800w')
     const { container: c2 } = setup({ image: 'https://cdn/x.png' })
     const img2 = c2.querySelector('img')!
     expect(img2.getAttribute('src')).toBe('https://cdn/x.png')

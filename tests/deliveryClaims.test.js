@@ -349,7 +349,10 @@ describe('D5 CLI：真实面与夹具面分开对待（存量册是版面的）'
     expect(String(r.stdout)).toContain('基线未装载')
   })
   it('真实面 ⇒ 有版面就印 D5 三个分面计数，没版面（CI 只检出代码仓）就必须说"未观测"', () => {
-    const r = runCli([])
+    // 第 96 轮 R5 实测：全链并发下这条腿偶发 60s 超时（单跑 65/65 恒绿）。
+    // 它查真实版面并调 gh，负载高时慢于默认预算。提高预算而不是放宽断言 ——
+    // 断言面一个字没动，只是给它足够时间把结论说完。
+    const r = runCli([], {}, 240_000)
     const out = String(r.stdout) + String(r.stderr)
     if (/UNVERIFIED/.test(out)) {
       expect(out).toContain('取数面')

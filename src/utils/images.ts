@@ -28,11 +28,49 @@ export function productThumbUrl(order?: number | string | null): string | null {
 }
 
 /**
- * 响应式 srcSet：小图 400w + 原图 800w。
+ * 响应式 srcSet：小图 + 原图 800w。缺任一张时返回 undefined，避免浏览器选中不存在的候选图。
+ *
+ * ⚠️ 小图的宽度描述符**随图片而异**（第 96 轮 R4/R5 实测）：`sm/` 里既有 400px 的
+ * （早期生成、体积已够小）也有 320px 的（R4 缩边压过的 32 张）。srcset 第二列是
+ * **真实像素宽**，不是名义档位 —— 写死 `400w` 会让浏览器对 320px 的图按 400 算密度，
+ * 在 DPR2 的 240px 卡上误判「够用」，实际拿到被放大 25% 的模糊图。
+ * 档位由 scripts/shrink-exhibit-images.py 压制时决定；宽度声明 ⇄ 磁盘真实宽度
+ * 的双向对账在 tests/productImageSrcSet.test.js（漏登记会判红 —— 刻意如此，
+ * srcset 描述符写错比不写更糟）。
+ */
+const SHRUNK_320 = new Set<number>([
+  5, 19, 20, 26, 29, 30, 31, 32, 34, 38,
+  39, 40, 45, 46, 47, 48, 50, 51, 52, 56,
+  57, 58, 59, 61, 63, 64, 66, 67, 68, 69,
+  71, 72,
+])
+
+/** 小图在磁盘上的真实宽度（px）：320 = R4 缩边档，400 = 早期档 */
+export function productThumbWidth(order?: number | string | null): 320 | 400 {
+  const o = normalizeOrder(order)
+  return o && SHRUNK_320.has(Number(o)) ? 320 : 400
+}
+
+/** 中档图（520w）：商品卡在 DPR2/DPR3 手机上的正确档位 */
+export function productMidUrl(order?: number | string | null): string | null {
+  const o = normalizeOrder(order)
+  return o ? `/images/mid/${o}.webp` : null
+}
+
+/**
+ * 响应式 srcSet：小图（320/400w 按真实宽度）+ **中档 520w** + 原图 800w。
+ *
+ * 为什么要中间那档（第 96 轮 R5 一手实测）：商品卡在 390px 屏是 170px 宽，
+ * DPR3 需要 510px。只有 400w 与 800w 两档时，浏览器只能跨到 800w ——
+ * 平均 51.2KB、最大 137KB，而 170px 的卡根本用不上 800px。
+ * 72 张 800w 缩到 520px 实测平均 51.2KB → 26.4KB（省 48%）。
+ *
  * 缺任一张时返回 undefined，避免浏览器选中不存在的候选图。
  */
 export function productSrcSet(order?: number | string | null): string | undefined {
   const thumb = productThumbUrl(order)
+  const mid = productMidUrl(order)
   const full = productImageUrl(order)
-  return thumb && full ? `${thumb} 400w, ${full} 800w` : undefined
+  if (!thumb || !mid || !full) return undefined
+  return `${thumb} ${productThumbWidth(order)}w, ${mid} 520w, ${full} 800w`
 }

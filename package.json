@@ -120,7 +120,8 @@
     "verify:a11y": "node scripts/check-a11y-static.mjs",
     "verify:css-tokens": "node scripts/check-css-tokens.mjs",
     "verify:anim-props": "node scripts/check-anim-props.mjs",
-    "maintain:shrink-images": "python scripts/shrink-exhibit-images.py"
+    "maintain:shrink-images": "python scripts/shrink-exhibit-images.py",
+    "maintain:gen-mid": "python scripts/gen-mid-images.py"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.1",

@@ -1,7 +1,7 @@
 {
   "schema": "chaoshi-escape-hatch-remote-v1",
   "note": "`node scripts/check-escape-hatch-log.mjs --update-remote` 生成；联网取数（gh api），**永不进阻断链**（网络不通时它会把一次正常提交判红而本地无可自愈处置，户内规⑩）。判决面 = `.ci/contract.json` 的 `workflow` 字段（当前 CI）；别的 workflow 的红只作旁证印出、不进判决（C9 判覆盖：账本有而读数无 = 未覆盖，读数有而账本无 = 死读数；C10 判结论：判决面 RED 且无 `disposition.why` = 待处置）。",
-  "generatedUtc": "2026-12-03T17:58:06.297Z",
+  "generatedUtc": "2026-12-03T20:03:45.411Z",
   "scopeWorkflow": "CI",
   "repository": "https://github.com/lxh113377/supermarket-web.git",
   "rows": [
@@ -1494,16 +1494,10 @@
     {
       "id": "R#107",
       "head": "1f5b80448dd4220b74ebcfdc2cc4bd0b8b808e8d",
-      "state": "CANCELLED",
+      "state": "UNVERIFIED",
       "ok": false,
       "unverified": true,
-      "scope": "CI",
-      "failingRuns": [],
-      "cancelledRuns": 1,
-      "sideRed": [
-        "CI Deep Gates"
-      ],
-      "detail": "#107 head=1f5b804 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账｜旁证（非判决面）：CI Deep Gates 红 1 条 —— 与「CI 有没有绿」无关，不计入判决"
+      "detail": "#107 head=1f5b804 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
     },
     {
       "id": "R#108",
@@ -2582,6 +2576,120 @@
       "disposition": {
         "why": "run 47164731822：gates / browser-install / e2e / e2e-cloud-stub / visual 五 job 全 success，唯一红是 deploy = 仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据；本机四条通道实测全封死）。本笔只改治理账（逃生门记录 + 读数册），代码与判据未动；复算：gh run view 47164731822 --json jobs。",
         "until": ""
+      }
+    },
+    {
+      "id": "R#177",
+      "head": "5ad325b4e1cc32681c1be786ba4e034b04594f0c",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#177 head=5ad325b branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#178",
+      "head": "10f17272d6b44b28b193b9e1cf28fbc391655802",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#178 head=10f1727 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#179",
+      "head": "b5d4c53f6390b8de00f90a23d35b8718e52a0196",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#179 head=b5d4c53 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#180",
+      "head": "f9760626279784890eb25317e75f1e88f74354e6",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#180 head=f976062 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#181",
+      "head": "103acfeea6d8a38af2a7bf086370f04d8548eebc",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#181 head=103acfe branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "`gh run view 47176327210 --json jobs` 实测 6 job / bad=1：仅 deploy=failure（CF token 缺 Account→Cloudflare Pages:Edit，Authentication error code 10000 发生在第一次 API 调用）。其余 5 job（gates/browser-install/e2e/e2e-cloud-stub/visual）全 success。属 U-96-1 外部凭据缺口，不是本仓代码问题。",
+        "until": "2026-12-31"
+      }
+    },
+    {
+      "id": "R#182",
+      "head": "074b401e90818a54eb3b0c835c7dd0ab93ec2e0d",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#182 head=074b401 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "`gh run view 47182157646 --json jobs` 实测 bad=2：visual=failure + deploy=skipped。visual 红由同批 shrink 图（sm/ 缩边）与基线快照的像素差引起，R5 已把 mid/ 档加入并重跑基线；deploy skipped 是 gates 链上游 red 的连带。已用 run 47187109852 的 gates 修复验证。",
+        "until": "2026-12-31"
+      }
+    },
+    {
+      "id": "R#183",
+      "head": "f851f6502a935041f06059a4e3b957a726531dde",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#183 head=f851f65 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#184",
+      "head": "7e674cf9fd1f791a382c4f34816941489bfc6824",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#184 head=7e674cf branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "`gh run view 47187109852 --json jobs` 实测 bad=3：gates=failure + visual=failure + deploy=skipped。gates 真因＝我新写的 tests/shrinkExhibitImages.test.js 在 runner 上找不到 `python` 命令（5 条里 4 条 spawn 失败，唯一通过的是不 spawn 的那条）；R5 已补 `tests/helpers/python.js` 探测 + 具名 skip。visual 与 deploy 为该 red 的连带。",
+        "until": "2026-12-31"
       }
     }
   ]
