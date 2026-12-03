@@ -1,6 +1,6 @@
 # 部署卡点交接清单（自动生成，勿手改）
 
-> 生成时：HEAD=72375e9｜线上=1a836c3｜落后 66 个提交
+> 生成时：HEAD=79b62ea｜线上=1a836c3｜落后 67 个提交
 
 ## 一句话卡点
 
@@ -14,11 +14,11 @@ runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
 2. 给它补 Account:Cloudflare Pages:Edit 权限（保留现有 Account Analytics:Read）；
 3. GitHub 仓库 Settings → Secrets → Actions → 用补全权限后的 token 更新 CLOUDFLARE_API_TOKEN；
 4. 在 Actions 手动重跑最新 CI 的 deploy job（或直接 push 一笔空提交触发）；
-5. 验证：curl -s https://supermarket-web.pages.dev/_health 回的 deploy 字段应变成 72375e9。
+5. 验证：curl -s https://supermarket-web.pages.dev/_health 回的 deploy 字段应变成 79b62ea。
 
 ## 为什么要尽快补
 
-线上落后 66 个提交，其中影响用户的不只是测试/判据：
+线上落后 67 个提交，其中影响用户的不只是测试/判据：
 
 | 提交 | 用户可感知的变化 |
 |---|---|
