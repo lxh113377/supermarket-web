@@ -1,6 +1,6 @@
 # 部署卡点交接清单（自动生成，勿手改）
 
-> 生成时：HEAD=103acfe｜线上=1a836c3｜落后 79 个提交
+> 生成时：HEAD=074b401｜线上=1a836c3｜落后 80 个提交
 
 ## 一句话卡点
 
@@ -14,11 +14,11 @@ runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
 2. 给它补 Account:Cloudflare Pages:Edit 权限（保留现有 Account Analytics:Read）；
 3. GitHub 仓库 Settings → Secrets → Actions → 用补全权限后的 token 更新 CLOUDFLARE_API_TOKEN；
 4. 在 Actions 手动重跑最新 CI 的 deploy job（或直接 push 一笔空提交触发）；
-5. 验证：curl -s https://supermarket-web.pages.dev/_health 回的 deploy 字段应变成 103acfe。
+5. 验证：curl -s https://supermarket-web.pages.dev/_health 回的 deploy 字段应变成 074b401。
 
 ## 为什么要尽快补
 
-线上落后 79 个提交，其中影响用户的不只是测试/判据：
+线上落后 80 个提交，其中影响用户的不只是测试/判据：
 
 | 提交 | 用户可感知的变化 |
 |---|---|
@@ -31,6 +31,7 @@ runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
 ## 实测原始清单
 
 ```
+074b401 perf(css): 动画只走合成层 + 立「动画属性闸」（第 96 轮 R3）
 70c9346 feat(auth): 管理端会话改短时令牌 —— 密钥原文不再进浏览器（P1-8 收口）
 d94ae40 perf(first-paint): 首屏壳落地 —— FCP 1948→516ms（本地六轮配对 A/B）
 e509df1 perf(first-paint): 首屏路由递归预载一层依赖 + 展台图 400w + 预取让位 load + 入场动画去透明帧

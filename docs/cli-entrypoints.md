@@ -113,6 +113,7 @@
 | 脚本 | 真实命令 | 为什么探针不能 spawn（实测依据） |
 | --- | --- | --- |
 | verify_images.py | `python scripts/verify_images.py` | 别名 `verify:images`；实测 `node scripts/verify_images.py` ⇒ `ERR_UNKNOWN_FILE_EXTENSION` 裸栈（@2026-09-28 本机）；文件在盘且 `main()` 现返回三档 rc（0 全绿 / 1 缺失或无效 / 2 没有对象可判，合成面实测 4 档形态各跑过）；`verify` 聚合链引用 1 处 + `ci.yml` 引用 1 处（setup-python 后跑 `npm run verify:images`）⇒ 不进 node 面，改由 `npx vitest run tests/verifyImages.test.js` 覆盖 |
+| shrink-exhibit-images.py | `python scripts/shrink-exhibit-images.py` | 别名 `maintain:shrink-images`（第 96 轮 R4 新增）。**必须带 `--dry-run` 或 `--apply` 之一**（argparse 互斥组必填，两者都不给 ⇒ rc=2 并印用法，这是 fail-closed 而非装绿）。探针起不了它：`node scripts/shrink-exhibit-images.py` ⇒ `ERR_UNKNOWN_FILE_EXTENSION`；且它**会改写 `public/images/sm/*.webp`**（受版本控制的图片资产），自动探针不该有这种写面 —— 与 `deploy-handoff.mjs` 同族。实测两档都已跑过：`--dry-run` 报「预演 32 张｜724.3KB → 553.4KB」、`--apply` 实压 32 张（省 170.8KB / 24%），压后 `npm run verify:images` 72/72 + 缩略图 72/72 全绿。**不进 node 面**：它由 `tests/shrinkExhibitImages.test.js` 用 python 自己起子进程覆盖（dry-run 不改盘、缺参 rc=2、阈值内不动） |
 
 ## 风险分类（默认不自动 spawn；标签由 `classifyRisk` 从源码推导；带 `@probe-safe` 声明且本表写"已证明停在门口"的才回到分母）
 
