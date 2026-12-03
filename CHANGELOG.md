@@ -1,5 +1,12 @@
 ## [未发布]
 
+- **第 96 轮 R11：CI 代码面首次全绿（只剩外部凭据卡点的 deploy 红）（2026-12-04）**：run **47227093790** / head `89c7f8d` 实测 —— `browser-install` / **`gates`** / `e2e` / **`visual`** / `e2e-cloud-stub` **全部 success**，只剩 `deploy` failure。这是这些轮以来第一次。
+  两个长期红各有一个不同的真因，且**都不是"环境不行"**：
+  ① **`gates` = python 探测没覆盖 Pillow**。R7/R8 那两个 python 测试每次红 7 条断言；R8 把根因判成「runner 没有 python 命令」并加了探测，但**runner 上 python 在、Pillow 不在** —— 探测只查 `python -c print(1)`，判定"有 python"后走真跑分支，脚本自己打「需要 Pillow」并 rc=2。R9 的修法是两件一起做：探测命令改成 `import PIL; print(1)`，CI 加 `pip install Pillow`。**不是靠 skip 变绿，是真让它跑起来。**
+  ② **`visual` = admin 一条用例结构性不可通过**。admin 实测 **0 个 keyframe animation、440 个 transition**，而判据只扫 `animationName !== 'none'` ⇒ 空集守卫在那条路由上永远为真。R10 扩到 transition 后全量 225 passed / 0 failed，两条自证腿仍判红（扩展没把判据改宽）。
+  `deploy` 的红经实测确认为 U-96-1 的外部凭据缺口，不是代码：日志逐字 `✘ Failed to automatically retrieve account IDs for the logged in user. You may have incorrect permissions on your API token`（仓库 secret `CLOUDFLARE_API_TOKEN` 缺 `Account → Cloudflare Pages: Edit`）。
+  **这轮的真正产出是"CI 红了"从此可以分层读**：门禁/端到端/视觉/云桩四类归我（都能修，现已全绿），deploy 归外部凭据（不可本机修）。以前五类混在一起，每次都要逐条翻日志才知道该修哪个；现在剩下的红只指向一个已知卡点。
+
 - **第 96 轮 R10：修掉一条结构性不可通过的动效判据，并把覆盖面补齐（2026-12-04）**：CI 的 `visual` job 连续三次红，实测只有一条用例 —— `admin：动效曲线在册` 报「一个动画元素都没扫到 ⇒ 页面没渲染」。
   查下去发现**页面渲染得好好的**（error-context 快照里商品管理页完整可见）：admin 路由实测 **0 个 keyframe animation、440 个 transition**，而判据只扫 `animationName !== 'none'` ⇒ 空集守卫在 admin 上**永远为真**，那条用例结构性不可通过。本机同样复现，不是 CI 环境差异。
   更本质的问题：这条判据叫「动效一致性」，而「一个页面混进两种 easing」在 transition 和 animation 上是同一个病 —— **只测一半等于漏一半**。扩展 `scan()` 覆盖 transition（缓动 + 时长，跳过 property=none / duration=0s 的组合）。
