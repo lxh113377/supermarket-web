@@ -9,3 +9,12 @@
 - **部署仍不可做（如实记账）**：本机 wrangler OAuth 2026-11-08 过期、`CF_D1_BACKUP_TOKEN` 对 Pages 403、CF 网页登录卡「problem with verification」⇒ 建不了新 token。挂 U-94-1，交接清单已更新到落后 64 提交。
 - 全量 `npm run verify` **rc=0**（165 文件 / 2278 用例）。
 - **待办（A4 外部）**：U-96-1 CF token 补 Pages:Edit（四条通道实测封死，逐字 `upgrade_suggestions.part95.md`）；U-96-2 CampusPrint 实例离线（打印反代 530）。
+
+
+---
+
+# 07 — 第 96 轮主卷（逃生门读数重取）逐字迁入
+
+> 迁出原因：主卷 4588B 超 4096B。整段原样搬入（原 part242 已含此节，此处保留指针）。
+
+

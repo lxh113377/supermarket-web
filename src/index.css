@@ -283,12 +283,15 @@ a { color: inherit; }
 .safe-offset-bottom { bottom: calc(env(safe-area-inset-bottom) + 1.25rem); }
 .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 1rem); }
 
+/* 路由进度条（第 96 轮 R3）：原实现动画 width —— 每帧触发布局。
+   改成 transform: scaleX（合成层），父级用 transform-origin: left 保持"从左边长出来"的读感。
+   有限时长（800ms 一次）所以代价本来就小，但这属于同族形态，一并收干净。 */
 @keyframes routeProgress {
-  0% { width: 0; opacity: 1; }
-  70% { width: 85%; opacity: 1; }
-  100% { width: 100%; opacity: 0; }
+  0% { transform: scaleX(0); opacity: 1; }
+  70% { transform: scaleX(0.85); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
 }
-.route-progress { animation: routeProgress 800ms cubic-bezier(0, 0, 0.2, 1) forwards; }
+.route-progress { width: 100%; transform-origin: left center; animation: routeProgress 800ms cubic-bezier(0, 0, 0.2, 1) forwards; }
 
 img { max-width: 100%; display: block; -webkit-touch-callout: none; }
 
@@ -375,8 +378,19 @@ img { max-width: 100%; display: block; -webkit-touch-callout: none; }
 
   .skeleton-shimmer {
     @apply rounded-lg;
+    /* 第 96 轮 R3 性能改造：原实现无限循环动画 background-position（每帧重绘整块骨架）。
+       改成"底层静态渐变 + 上层扫光条 transform 平移"，动画只落在合成层。
+       视觉不变：仍是 1.5s 一趟从左往右扫的光。 */
+    position: relative;
+    overflow: hidden;
     background: linear-gradient(90deg, rgb(var(--t-surface-warm)) 25%, rgb(var(--t-panel-deep)) 50%, rgb(var(--t-surface-warm)) 75%);
-    background-size: 200% 100%;
+  }
+  .skeleton-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgb(var(--t-panel-deep) / 0.55) 50%, transparent 100%);
+    transform: translateX(-100%);
     animation: shimmer 1500ms linear infinite;
   }
   /* 2026-10-26 实测：dist 里 @keyframes shimmer 出现 0 次 —— tailwind.config.js 定义了它，
@@ -385,9 +399,10 @@ img { max-width: 100%; display: block; -webkit-touch-callout: none; }
      加载反馈整维失效（商城列表、管理端五页签、看板、分类栏骨架全在此列）。
      方向与 background-position 对账：渐变亮带居中在 50%，从右往左扫（-200%→200% 位移）
      读起来像光从货架左侧打过来，与首页暖台光源同向。 */
+  /* 扫光：只动 transform（合成层），不再动 background-position */
   @keyframes shimmer {
-    from { background-position: 200% 0; }
-    to { background-position: -200% 0; }
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
   }
 
   .brand-bar { background: var(--t-brand-bar); }

@@ -46,9 +46,23 @@
 .business-state { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; color: rgb(var(--t-mute)); letter-spacing: 0.02em; }
 .business-state i, .workspace-online i, .workspace-environment i {
   width: 6px; height: 6px; display: inline-block; border-radius: 50%; background: #5aa96c;
-  box-shadow: 0 0 0 3px rgb(90 169 108 / 0.16); animation: live-pulse 2600ms cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  position: relative;
+  box-shadow: 0 0 0 3px rgb(90 169 108 / 0.16);
 }
-@keyframes live-pulse { 0%, 100% { box-shadow: 0 0 0 3px rgb(90 169 108 / 0.16); } 50% { box-shadow: 0 0 0 5px rgb(90 169 108 / 0.05); } }
+/* 呼吸环：圆点本体不动（静态 box-shadow 已给出 3px 光晕），脉冲由伪元素缩放表达。
+   这样动画只落在合成层，不再让父级 backdrop-filter 跟着重绘。 */
+.business-state i::after, .workspace-online i::after, .workspace-environment i::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%;
+  box-shadow: 0 0 0 3px rgb(90 169 108 / 0.16);
+  animation: live-pulse 2600ms cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  pointer-events: none;
+}
+/* 呼吸灯（第 96 轮性能改造）：原实现动画 box-shadow，每 2.6s 让浏览器对**整块页头**重排重绘
+   （.site-header 带 backdrop-filter，其子树任何重绘都会连带重新计算毛玻璃）。实测顾客端
+   mainthread styleLayout 1348–1910ms / paintCompositeRender 1862–2040ms。
+   改成只动 transform（合成层属性，不触发 layout/paint）：静态光晕留在元素上，脉冲用一个
+   伪元素缩放表达，视觉上仍是"呼吸"，代价降到 GPU 合成。 */
+@keyframes live-pulse { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.45); opacity: 0.45; } }
 .header-link { color: rgb(var(--t-ink)); padding: 9px 0; position: relative; transition: color 250ms cubic-bezier(0.4, 0, 0.2, 1); }
 .header-link::after { content: ''; position: absolute; left: 0; right: 100%; bottom: 4px; height: 1px; background: rgb(var(--t-brand-300)); transition: right 300ms cubic-bezier(0.16, 1, 0.3, 1); }
 .header-link:hover { color: rgb(var(--t-brand-300)); }
@@ -483,8 +497,10 @@
 /* 二维码票框：奶油纸托底，白底码图融进纸面而不是悬在暗面板上 */
 .pay-qr-frame { padding: 10px; background: rgb(var(--t-paper)); box-shadow: 0 0 0 1px rgb(217 177 102 / 0.3), 0 18px 44px -24px rgb(0 0 0 / 0.85); }
 .pay-wait { display: inline-flex; align-items: center; gap: 9px; font-size: 12px; letter-spacing: 0.04em; color: rgb(var(--t-mute)); }
-.wait-pulse { width: 8px; height: 8px; border-radius: 50%; background: #b18739; display: inline-block; flex: 0 0 auto; animation: wait-pulse 2600ms cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-@keyframes wait-pulse { 0%, 100% { box-shadow: 0 0 0 3px rgb(177 135 57 / 0.22); } 50% { box-shadow: 0 0 0 6px rgb(177 135 57 / 0.04); } }
+.wait-pulse { width: 8px; height: 8px; border-radius: 50%; background: #b18739; display: inline-block; flex: 0 0 auto; position: relative; box-shadow: 0 0 0 3px rgb(177 135 57 / 0.22); }
+.wait-pulse::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; box-shadow: 0 0 0 3px rgb(177 135 57 / 0.22); animation: wait-pulse 2600ms cubic-bezier(0.4, 0, 0.6, 1) infinite; pointer-events: none; }
+/* 同 live-pulse：box-shadow 动画 → transform 缩放（只走合成层） */
+@keyframes wait-pulse { 0%, 100% { transform: scale(1); opacity: 0.85; } 50% { transform: scale(1.6); opacity: 0.4; } }
 
 /* 查询页 brass 时间线：轨道一根金线到底，节点压在轨上 */
 .query-flow ol { list-style: none; margin: 0; padding: 0; position: relative; }
@@ -532,7 +548,12 @@
 .clerk-plate { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 6px; padding-left: 39px; }
 .clerk-plate i {
   width: 5px; height: 5px; border-radius: 50%; background: #5aa96c; flex: 0 0 auto;
-  box-shadow: 0 0 0 3px rgb(90 169 108 / 0.16); animation: live-pulse 2600ms cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  position: relative; box-shadow: 0 0 0 3px rgb(90 169 108 / 0.16);
+}
+.clerk-plate i::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 50%;
+  box-shadow: 0 0 0 3px rgb(90 169 108 / 0.16);
+  animation: live-pulse 2600ms cubic-bezier(0.4, 0, 0.6, 1) infinite; pointer-events: none;
 }
 .clerk-plate span { font-size: 10px; letter-spacing: 0.18em; color: rgb(var(--t-mute)); text-transform: uppercase; }
 /* 等待指示：三粒黄铜呼吸点（复用在册曲线 wait-pulse，替换通用 gray bounce） */

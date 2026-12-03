@@ -118,6 +118,12 @@ jobs:
       - name: Accessibility static gate
         run: npm run verify:a11y
 
+      # 第 96 轮 R3：动画属性闸。治「看不见的重排」—— 顾客首页 209 个 DOM 节点却烧 6402–7904ms 主线程，
+      # 根因是无限循环动画 box-shadow / background-position（每帧重排重绘）。构建不报错、单测测不到、
+      # 视觉断言看不见（像素最终是对的），只有真机 Lighthouse 能发现，而它不是每次提交都跑 ⇒ 立闸。
+      - name: Animation properties gate (composited-only keyframes)
+        run: npm run verify:anim-props
+
       # 第四十八轮 R48-H1：`verify:images` 此前既不在 verify 链也不在 CI（workflows 引用 0 处），
       # 而且它的 `main()` 从不 sys.exit ⇒ **缺图也 rc=0**。本轮同时补退出码与接线；
       # 接线的唯一命令形态仍是 `npm run verify:images`（别名只有一处真相源），

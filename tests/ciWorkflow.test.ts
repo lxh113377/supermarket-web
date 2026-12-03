@@ -178,6 +178,10 @@ describe('关键 step 存在性（改名即红，防"门禁静默消失"）', ()
     'Governance registry three-way sync gate',
     'Bundle size budget (gzip, first-load)',
     'Pages Functions deployable-artifact check (compile, no deploy)',
+    // 第 96 轮 R3：动画属性闸。它治的形态（无限循环动画 box-shadow/background-position）
+    // 构建不报错、单测测不到、视觉断言看不见，只有真机 Lighthouse 能发现 ⇒ 必须钉在阻断链上，
+    // 否则下一轮又在同一处重写一遍也没人拦。
+    'Animation properties gate (composited-only keyframes)',
   ]
   const DEEP_STEPS = [
     'API response-shape contract gate',
