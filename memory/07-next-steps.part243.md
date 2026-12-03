@@ -14,8 +14,8 @@
 python D:/global_skills/A-project-handoff/scripts/handoff.py recycle <path> --anchor <repo> --reason "..."
 ```
 
-- 208 件（196 份 14 天以上日志 + 12 件 `_tmp-c*.txt` / 探针脚本 / `nul`），**0 失败**；
-- 每条都进 `_trash/recycle_manifest.jsonl`（201 → 409 行），资源管理器右键可还原；
+- 211 件（196 份 14 天以上日志 + 12 件 `_tmp-c*.txt` / 探针脚本 / `nul` + 3 件本轮探针），**0 失败**；
+- 每条都进 `_trash/recycle_manifest.jsonl`（5 → 216 行），资源管理器右键可还原；
 - 根目录 **267 文件 14.7MB → 62 文件 4.76MB**，日志从 220 份降到 24 份（都是本轮新产生的）。
 
 > 一次被拦：第一版脚本里带了立即删除的命令，被删除守卫**当场拦下**。
