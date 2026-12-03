@@ -10,7 +10,7 @@
     "dev": "vite",
     "prebuild": "npm run lint",
     "build": "vite build",
-    "postbuild": "node scripts/inline-critical-css.mjs",
+    "postbuild": "node scripts/inline-critical-css.mjs && node scripts/split-critical-css.mjs",
     "verify:inline-css": "node scripts/check-inline-css.mjs",
     "lint": "oxlint --max-warnings 0",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.backend.json",

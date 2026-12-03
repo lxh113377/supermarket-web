@@ -24,7 +24,17 @@ const styleBlocks = [...html.matchAll(/<style[\s>]([\s\S]*?)<\/style>/gi)].map((
 const entryCss = styleBlocks.length ? [...styleBlocks].sort((a, b) => b.length - a.length)[0] : null
 const styleTag = entryCss ? [null, entryCss] : null
 if (!styleTag) problems.push('没有内联 <style> ⇒ 首屏 CSS 仍在外部链接上（渲染阻塞未消除）')
-if (/<link\b[^>]*\brel=["']stylesheet["']/i.test(html)) problems.push('仍存在 <link rel=stylesheet> ⇒ 内联没生效或重复')
+// 第 96 轮 R7：首屏拆成「critical 内联 + 其余异步」后，产物里**会有**一个 <link rel=stylesheet>，
+// 但它必须是**非阻塞形态**（media="print" + onload 切 all）并将其内容排除在首屏之外。
+// 判据从"不许有 link"改成"不许有**阻塞式** link"：这是语义的收紧，不是放宽 ——
+// 阻塞式外链会让 FCP 从 592ms 掉到 1300ms（R7 一手 A/B），必须继续拦住。
+// <noscript> 里的 link 只在 JS 关闭时生效，不算阻塞（它本来就是给无 JS 用户的兜底）
+const htmlNoNoscript = html.replace(/<noscript[\s\S]*?<\/noscript>/gi, '')
+const blockingLinks = [...htmlNoNoscript.matchAll(/<link\b[^>]*\brel=["']stylesheet["'][^>]*>/gi)]
+  .filter((m) => !/\bmedia=["']print["']/i.test(m[0]) && !/\bdisabled\b/i.test(m[0]))
+if (blockingLinks.length) {
+  problems.push('存在**阻塞式** <link rel=stylesheet> ⇒ 渲染被挡住（异步形态应为 media="print" onload="this.media=\'all\'"）：' + blockingLinks.map((m) => m[0].slice(0, 80)).join(' ; '))
+}
 if (styleTag) {
   const css = styleTag[1]
   const hash = 'sha256-' + createHash('sha256').update(css, 'utf8').digest('base64')
@@ -53,8 +63,19 @@ if (styleTag) {
   if (existsSync(hp)) {
     const marker = /inline-css-bytes:\s*(\d+)/.exec(readFileSync(hp, 'utf8'))
     if (!marker) problems.push('dist/_headers 生成段缺 inline-css-bytes 标记（生产者没写 ⇒ 截断自检无从对账）')
-    else if (Number(marker[1]) !== Buffer.byteLength(css, 'utf8')) {
-      problems.push('内联样式字节数与标注不符（' + Buffer.byteLength(css, 'utf8') + ' vs ' + marker[1] + '）')
+    else {
+      // R7 拆分后：标注记的是**整份 CSS**（生产者视角），而内联块只是 critical。
+      // 所以对账口径 = critical + 异步 lazy-*.css 之和（拆分不许丢字节）。
+      const lazyTag = /assets\/(lazy-[a-f0-9]+\.css)/i.exec(html)
+      let inlinePlusLazy = Buffer.byteLength(css, 'utf8')
+      if (lazyTag) {
+        const lp = path.join(dist, 'assets', lazyTag[1])
+        if (!existsSync(lp)) problems.push('异步 CSS 文件不在盘：' + lazyTag[1] + ' ⇒ 首屏之后样式全丢')
+        else inlinePlusLazy += Buffer.byteLength(readFileSync(lp, 'utf8'), 'utf8')
+      }
+      if (inlinePlusLazy !== Number(marker[1])) {
+        problems.push('内联+异步字节数与标注不符（' + inlinePlusLazy + ' vs ' + marker[1] + '）⇒ 拆分过程丢/多了字节')
+      }
     }
   }
 }

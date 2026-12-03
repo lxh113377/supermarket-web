@@ -132,6 +132,7 @@ G11 认的是"已证明停在门口"这个整词，不是子串 —— 否则 �
 
 | 脚本 | 风险特征 | 实测依据 + 是否回到探针分母 |
 | check-first-paint-budget.mjs | http-server | **会起本地 HTTP 服务 + 真浏览器**（Playwright 起 Chrome，CDP 量传输字节）。自动探针 spawn 它等于在单测里开端口 + 起浏览器进程。实测单跑 8–12s。本表第四列的口径是「为什么不能自动 spawn」——它就是：会监听端口、会拉浏览器 |
+| split-critical-css.mjs | writes-artifacts | **改写受控产物**：直接重写 `dist/index.html`（把大 `<style>` 换成 critical + 异步 `<link>`）、新增 `dist/assets/lazy-*.css`、并重算 CSP 的 style-src 哈希。自动探针 spawn 它会把 dist 改脏，后续腿读到的是二手产物。实测由 `postbuild` 链（`inline-critical-css && split-critical-css`）真跑过；行为面由 `tests/splitCriticalCss.test.js` 5 腿覆盖（含 C4 fail-closed 与 C5 真产物锚点） |
 | --- | --- | --- |
 | check-backup-liveness.mjs | gh-cli | ✅ 已证明停在门口：骨架实测 rc=2 / 0s（缺 GITHUB_REPOSITORY 即 bail），`gh api` 在其后 ⇒ 回到分母 |
 | check-cron-health.mjs | gh-cli, writes-artifacts | ✅ 已证明停在门口：骨架**实测 rc=2 / 0.2s**（现测 156ms：缺 `GITHUB_REPOSITORY` 即在门口 bail），`gh api` 与 `writeFileSync(join(ROOT, REGISTRY))` 都在其后 ⇒ 回到分母。它的**入口**由 `tests/cronHealth.test.js` 以 `--fixture` 注入合成读数被子进程真跑（三档退出码 0/1/2 各一条：不碰网络、不改受版本控制的册） |

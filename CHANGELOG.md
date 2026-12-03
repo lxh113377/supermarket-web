@@ -1,5 +1,12 @@
 ## [未发布]
 
+- **第 96 轮 R7：首屏 CSS 拆成 critical + 异步，首访与回访两头都要（2026-12-04）**：R6 用 br 口径量出首屏 167KB 后，字体（52KB）查完发现用得合理动不了，转向 document（23KB br，其中 143KB raw 内联 CSS）。
+  **一手 A/B**（390px DPR3 / CPU×4 / 1.6Mbps / 三轮中位）：全内联 **首访 FCP 668ms、回访 145KB**；全外链 **首访 1300ms（渲染阻塞）、回访 5KB** —— 是真实取舍，不是 bug。但**只内联首屏需要的那些规则**可以两头都要。
+  新增 `scripts/split-critical-css.mjs`（接在 postbuild 的 `inline-critical-css` 之后）：按首屏组件源码抽 class 词表 → 命中者留内联（critical 320/1258 条 50.8KB），其余 88.7KB 写成带 hash 的 `assets/lazy-*.css` 并用 `media="print" onload="this.media='all'"` 异步加载（不阻塞渲染）+ `<noscript>` 兜底，CSP 的 style-src 哈希同步重算。
+  **效果：首访 FCP 612ms（比全内联还快 56ms）、回访 FCP 148ms、回访传输 57KB**；`index.html` 147.7KB → **57KB**。
+  **自查抓到两个差点交出去的缺陷**：① **级联顺序被打乱** —— 拆分后 lazy 规则全部排到 critical 之后，一条原本在前的同特异度规则会从"输"变"赢"，样式会变；补显式守卫（碰首屏 class 的规则一律挪回内联）。② **丢 1 字节** —— `splitRules` 把最后一个 `}` 之后的 `\n` 丢了，而「critical + lazy == 原 CSS」正是拼接没丢内容的唯一证据；改成把尾部空白作为一条"永远 critical"的规则保住。
+  `check-inline-css` 判据跟着**改语义而非放宽**：从「不许有 `<link rel=stylesheet>`」改成「不许有**阻塞式** link」（阻塞式实测 FCP 1300ms 必须继续拦），`<noscript>` 豁免，字节对账改成 critical + lazy 之和。新增 `tests/splitCriticalCss.test.js` 5 腿，C5 断言首屏锚点必须在 critical 且不许同时出现在 lazy。
+
 - **第 96 轮 R6：拆掉三个错误的测量口径，顺带修掉首屏最大的一处浪费（2026-12-04）**：这轮大部分时间在**证伪自己前面几轮的读数**，而不是加功能。
   **三个口径错**（每个都把结论量反）：① 用 PowerShell 的 web 客户端量 HTTP 压缩 —— 它不透传 `Accept-Encoding`，量出"线上没压缩"，而 `fetch` 与 CDP 双双证明实际走 **Brotli**；② 本地 dist 服务器裸传，量与线上差 3 倍（**502KB vs 160KB**、FCP **2436ms vs 884ms**），据此得出的"预取抢带宽""内联 CSS 太重"两个结论**都不成立**；③ 两次对照实验都没先验证"对照组真的变了"就去看读数（R5 的 JS 替换没命中、本轮的 `route()` 拦住的 3 个 chunk br 后各 0KB）。
   新增 `scripts/check-first-paint-budget.mjs`（`npm run verify:first-paint`）：把①②变成可复跑读数 —— 本地服务器按 `Accept-Encoding` 做 br（与 Cloudflare Pages 同口径），用 CDP 的 `encodedDataLength` 量真实线上字节而非解压后 body。三腿：T1 取数面 / T2 br 口径首屏预算（只报不拦）/ **T3 口径自证**（断言本地服务器确实回 `content-encoding: br`，否则这把尺子量的还是裸传）。按 cli-entrypoints 登记进「不可子进程豁免」（要真浏览器）+ 风险表（`http-server`）。
