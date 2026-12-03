@@ -1,7 +1,7 @@
 {
   "schema": "chaoshi-escape-hatch-remote-v1",
   "note": "`node scripts/check-escape-hatch-log.mjs --update-remote` 生成；联网取数（gh api），**永不进阻断链**（网络不通时它会把一次正常提交判红而本地无可自愈处置，户内规⑩）。判决面 = `.ci/contract.json` 的 `workflow` 字段（当前 CI）；别的 workflow 的红只作旁证印出、不进判决（C9 判覆盖：账本有而读数无 = 未覆盖，读数有而账本无 = 死读数；C10 判结论：判决面 RED 且无 `disposition.why` = 待处置）。",
-  "generatedUtc": "2026-12-03T17:38:09.572Z",
+  "generatedUtc": "2026-12-03T17:58:06.297Z",
   "scopeWorkflow": "CI",
   "repository": "https://github.com/lxh113377/supermarket-web.git",
   "rows": [
@@ -1573,10 +1573,16 @@
     {
       "id": "R#112",
       "head": "392b26181f223b90362d13cfd76c0ee91a51a644",
-      "state": "UNVERIFIED",
+      "state": "RED",
       "ok": false,
-      "unverified": true,
-      "detail": "#112 head=392b261 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过",
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#112 head=392b261 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
       "disposition": {
         "why": "gates 两红：① cliEntrypoints 探针的 check-d1-roundtrips rc!=0（A11 回执已过期）；② judgeSideEffects 的 S6 说\"读数距今 23.1 天（observed_utc=2026-11-07T13:50:00.494Z，阈值 14 天）\"。两者都已处置：2026-12-01 重生成回执后用 node scripts/check-d1-roundtrips.mjs 复算 25 通过 / 0 失败，judge-side-effects 册同步刷新（npm run check:judge-side-effects）。",
         "until": ""
@@ -2303,10 +2309,14 @@
     {
       "id": "R#159",
       "head": "08d5aa280163c6dba2b9681c79a5ef5dfb98c786",
-      "state": "UNVERIFIED",
+      "state": "CANCELLED",
       "ok": false,
       "unverified": true,
-      "detail": "#159 head=08d5aa2 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#159 head=08d5aa2 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
     },
     {
       "id": "R#160",
@@ -2547,14 +2557,32 @@
     {
       "id": "R#175",
       "head": "bf7feb5b1fec01e4cb8c607032a6cc0d0167b812",
-      "state": "PENDING",
+      "state": "CANCELLED",
       "ok": false,
       "unverified": true,
       "scope": "CI",
       "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#175 head=bf7feb5 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#176",
+      "head": "8470c50cbf8ca8eb2b054275977f83a29ac7db06",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
       "cancelledRuns": 0,
       "sideRed": [],
-      "detail": "#175 head=bf7feb5 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 0／未结束 1"
+      "detail": "#176 head=8470c50 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 47164731822：gates / browser-install / e2e / e2e-cloud-stub / visual 五 job 全 success，唯一红是 deploy = 仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据；本机四条通道实测全封死）。本笔只改治理账（逃生门记录 + 读数册），代码与判据未动；复算：gh run view 47164731822 --json jobs。",
+        "until": ""
+      }
     }
   ]
 }
