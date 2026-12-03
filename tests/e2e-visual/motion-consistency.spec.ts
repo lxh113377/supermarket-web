@@ -111,19 +111,45 @@ async function scan(page: Page): Promise<{ animated: number; violations: Violati
     let animated = 0
     for (const el of Array.from(document.querySelectorAll('body *'))) {
       const cs = getComputedStyle(el)
-      const name = cs.animationName
-      if (!name || name === 'none') continue
-      animated++
       const cls = String(el.className).slice(0, 44)
       const txt = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 16)
-      // 缓动：多值时逐个查（一个元素可挂多个动画）
-      for (const f of splitCssList(cs.animationTimingFunction)) {
-        if (!ALLOWED.has(f)) out.push({ kind: '缓动不在册', value: f, cls, txt })
+
+      // ① keyframe 动画（动画名非 none）
+      const name = cs.animationName
+      if (name && name !== 'none') {
+        animated++
+        for (const f of splitCssList(cs.animationTimingFunction)) {
+          if (!ALLOWED.has(f)) out.push({ kind: '缓动不在册', value: f, cls, txt })
+        }
+        for (const raw of splitCssList(cs.animationDuration)) {
+          const ms = raw.endsWith('ms') ? parseFloat(raw) : parseFloat(raw) * 1000
+          if (!isFinite(ms) || Math.abs(ms % step) > 0.001) out.push({ kind: '时长不在网格', value: raw, cls, txt })
+        }
       }
-      // 时长：逐个查，必须落在网格上
-      for (const raw of splitCssList(cs.animationDuration)) {
-        const ms = raw.endsWith('ms') ? parseFloat(raw) : parseFloat(raw) * 1000
-        if (!isFinite(ms) || Math.abs(ms % step) > 0.001) out.push({ kind: '时长不在网格', value: raw, cls, txt })
+
+      // ② CSS 过渡（transition）——**第 96 轮 R10 补的覆盖面**。
+      // 一手动因：admin 路由一个 keyframe 动画都没有（实测 0 个 animation、440 个 transition），
+      // 于是「一个动画元素都没扫到 ⇒ 页面没渲染」这条守卫在 admin 上**永远为真**，
+      // 那条用例结构性不可通过（CI run 47209358609 + 本机均可复现）。
+      // 更本质的是：这条判据的名字叫「动效一致性」，而"一个页面混进两种 easing"这件事
+      // 在 transition 上和 animation 上是同一个病 —— 只测一半等于漏一半。
+      // 实测 admin 的 transition 缓动分布：449 条 cubic-bezier(0.4,0,0.2,1) + 1 条入场曲线，
+      // 时长 361×0.15s / 71×0.2s / 17×0.25s / 1×0.35s —— 全部在册、全部落在 50ms 网格。
+      const tdList = splitCssList(cs.transitionDuration)
+      const tpList = splitCssList(cs.transitionProperty)
+      const hasTransition = tdList.some((d) => d !== '0s') && tpList.some((p) => p !== 'none')
+      if (hasTransition) {
+        animated++
+        // 只检查**真的会跑**的那些（property 为 none 或 duration 为 0s 的跳过）
+        for (let i = 0; i < Math.max(tdList.length, tpList.length); i++) {
+          const dur = tdList[i % tdList.length]
+          const prop = tpList[i % tpList.length]
+          if (prop === 'none' || dur === '0s') continue
+          const tf = splitCssList(cs.transitionTimingFunction)[i % splitCssList(cs.transitionTimingFunction).length]
+          if (tf && !ALLOWED.has(tf)) out.push({ kind: '过渡缓动不在册', value: tf, cls, txt })
+          const ms = dur.endsWith('ms') ? parseFloat(dur) : parseFloat(dur) * 1000
+          if (!isFinite(ms) || Math.abs(ms % step) > 0.001) out.push({ kind: '过渡时长不在网格', value: dur, cls, txt })
+        }
       }
     }
     return { animated, violations: out }

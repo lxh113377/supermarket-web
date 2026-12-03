@@ -1,5 +1,12 @@
 ## [未发布]
 
+- **第 96 轮 R10：修掉一条结构性不可通过的动效判据，并把覆盖面补齐（2026-12-04）**：CI 的 `visual` job 连续三次红，实测只有一条用例 —— `admin：动效曲线在册` 报「一个动画元素都没扫到 ⇒ 页面没渲染」。
+  查下去发现**页面渲染得好好的**（error-context 快照里商品管理页完整可见）：admin 路由实测 **0 个 keyframe animation、440 个 transition**，而判据只扫 `animationName !== 'none'` ⇒ 空集守卫在 admin 上**永远为真**，那条用例结构性不可通过。本机同样复现，不是 CI 环境差异。
+  更本质的问题：这条判据叫「动效一致性」，而「一个页面混进两种 easing」在 transition 和 animation 上是同一个病 —— **只测一半等于漏一半**。扩展 `scan()` 覆盖 transition（缓动 + 时长，跳过 property=none / duration=0s 的组合）。
+  实测 admin 的过渡缓动分布：**449 条 `cubic-bezier(0.4,0,0.2,1)` + 1 条入场曲线 `cubic-bezier(0.16,1,0.3,1)`，时长 361×0.15s / 71×0.2s / 17×0.25s / 1×0.35s —— 全部在册、全部落在 50ms 网格**。扩展后该用例转绿。
+  全量 visual 套件（11.7 分钟）：**225 passed / 1 skipped / 0 failed**（改前是 1 failed），含两条自证腿（注入裸 ease、注入 gray-500）仍照常判红。
+  新增 `tests/motionCoverage.test.js` 3 腿守覆盖面，防下次有人只删一半：M1 两半都在（`animationName` + `transitionTimingFunction` + `transitionDuration`）/ M2 空集守卫仍在 / M3 admin 仍在取样面（它的 440 个 transition 正是本轮的证据源）。
+
 - **第 96 轮 R9：给判据体系补上「真跑一次浏览器」这一层（2026-12-04）**：R8 一轮里出了三个**上线即坏、但 172 个静态测试全绿**的 bug（CSP 拦掉 `<link onload>` 致 88.7KB 异步 CSS 从未生效 / `MarketHero` 漏 import 致整个 HomePage 被 ErrorBoundary 接住 / 候选池与组件过滤口径不一致致展台图一个都不渲染）。共同点：**只在真浏览器 + 真 dist 产物上才暴露**。现有 31 个 e2e spec 跑的是 vite dev server（dev 不内联 CSS、不拆 critical、CSP 也不同），产物层面的病它看不见。
   新增 `scripts/smoke-dist.mjs`（`npm run verify:smoke-dist`，实测单跑 3.8s）：起一个与 Cloudflare Pages **同口径（br 压缩）**的静态服务器，用真 Chromium 打开 `dist/index.html`，四腿断言 —— R1 无未捕获异常与 CSP 违规 / R2 首屏真有内容（白屏与 ErrorBoundary 兜底都算失败）/ R3 异步 CSS 真生效（媒体已切 all 且已解析出规则）/ R4 展台图真渲染且有 srcset。
   **三条腿全部用负例演习过**（把对应 bug 灌回产物副本，确认各自判红，正例同时保持全绿）：CSP bug ⇒ R1+R3 双红；池子交集为空 ⇒ R4 红；注入未定义引用造 ReferenceError ⇒ R2+R4 红（R1 不红是因为 ErrorBoundary 接住了异常，这正是 R2 存在的理由：文本 84 字 vs 正常 780 字）。R3 原先按 `id` 找异步样式表，负例里 id 一变就失明 ⇒ 改成**按 href 找**（判的是"异步样式表生效了没"这件事本身，不是实现细节）。
