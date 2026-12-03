@@ -1,5 +1,12 @@
 ## [未发布]
 
+- **第 96 轮 R8：展台图去随机化尾部（P90 51.6→27.6KB）+ 修 R7 留下的两个真 bug（2026-12-04）**：查「为什么每次量首屏都得到不同的数」时定位到真因 —— 展台「今日三件」是随机的（设计如此，有专门的随机性活体腿守着），但池子里 26 张 mid/ 图从 **12.0KB 到 66.3KB 差 5.5 倍**。6000 次开屏模拟：**P10 18.1 / P50 30.6 / P90 51.6KB**，P90 比 P50 多 69%。同一张首页，有人下 12KB 的图、有人下 66KB。
+  解法**不动随机体验，只收窄随机范围**：新增 `scripts/gen-exhibit-candidates.mjs`，按 mid/ 真实字节数生成候选清单（阈值 30KB），保留 10/25 候选 ⇒ 三件组合仍有 720 种。**P90 51.6→27.6KB（−47%）、极差 33.6→15.5KB（抖动 −54%）**；真机 8 次开屏全部不同、全部落在候选池内。
+  **顺带抓到并修掉 R7 留下的两个真 bug**（都是上线即坏、但本地判定全绿）：
+  ① **CSP 违规导致异步 CSS 从未生效**：R7 用了 `<link onload="this.media='all'">`，而 CSP 是 `script-src 'self'`，内联事件处理器被直接拦掉 ⇒ 那 88.7KB 异步样式**永远停在 media=print**，首屏之外的页面掉样式。改成 `<link id="lazy-css" media="print">` + 由**已在执行的入口 JS** 在挂载前切 `media=all`（零内联脚本、CSP 安全）。R7 的判据只查「有没有阻塞式 link」，没查「这个 link 到底能不能生效」——这是判据的盲区。
+  ② **展台池口径不一致导致首屏图一个都不渲染**：第一版生成器用跨行正则 `/order:\s*(\d+)[\s\S]{0,400}?subcategories:.../` 从 seed 源码薅数据，把「矿泉水 order:30」和**下一行**零食的 subcategories 配成一对 ⇒ 零食池混进矿泉水、又漏掉真零食，而组件按真 snacks 过滤 ⇒ 两者交集为空。改成**逐行配对**（同一行里同时出现 subcategories 与 order 才取值），并加「零食数必须 > 0」守门。**教训：取数面和被测面必须是同一个真相源。**
+  另修 `MarketHero` 漏掉的 `EXHIBIT_CANDIDATES` import（构建不报错，运行时 `ReferenceError` 让整个 HomePage 被 ErrorBoundary 接住）。新增 `tests/exhibitCandidates.test.ts` 4 腿（含 E3「候选必须 > 3，否则随机体验丧失」与 E4「清单 ⇄ 磁盘现状」）。
+
 - **第 96 轮 R7：首屏 CSS 拆成 critical + 异步，首访与回访两头都要（2026-12-04）**：R6 用 br 口径量出首屏 167KB 后，字体（52KB）查完发现用得合理动不了，转向 document（23KB br，其中 143KB raw 内联 CSS）。
   **一手 A/B**（390px DPR3 / CPU×4 / 1.6Mbps / 三轮中位）：全内联 **首访 FCP 668ms、回访 145KB**；全外链 **首访 1300ms（渲染阻塞）、回访 5KB** —— 是真实取舍，不是 bug。但**只内联首屏需要的那些规则**可以两头都要。
   新增 `scripts/split-critical-css.mjs`（接在 postbuild 的 `inline-critical-css` 之后）：按首屏组件源码抽 class 词表 → 命中者留内联（critical 320/1258 条 50.8KB），其余 88.7KB 写成带 hash 的 `assets/lazy-*.css` 并用 `media="print" onload="this.media='all'"` 异步加载（不阻塞渲染）+ `<noscript>` 兜底，CSP 的 style-src 哈希同步重算。

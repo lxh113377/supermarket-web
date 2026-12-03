@@ -178,8 +178,13 @@ async function main() {
   const oldHashMatch = /sha256-[A-Za-z0-9+/=]+/.exec(html)
   const oldHash = oldHashMatch ? oldHashMatch[0] : null
 
+  // ⚠️ 这里**不能用** onload="this.media='all'"：CSP 是 script-src 'self'，
+  // 内联事件处理器会被直接拦掉（R7 上线后实测控制台报「Executing inline event handler
+  // violates ... 'script-src self'」，样式永远停在 media=print ⇒ 异步 CSS 永不生效）。
+  // 改成：只打 media="print" + id，由**入口 JS**（已经在跑）在 load 后切到 all。
+  // 这样零内联脚本、CSP 安全，且仍然不阻塞首屏渲染。
   const asyncTags =
-    '<link rel="stylesheet" href="./assets/' + restName + '" media="print" onload="this.media=\'all\'">\n' +
+    '<link id="lazy-css" rel="stylesheet" href="./assets/' + restName + '" media="print">\n' +
     '    <noscript><link rel="stylesheet" href="./assets/' + restName + '"></noscript>'
 
   // 替换：把大 style 换成 critical style + 异步 link

@@ -17,6 +17,22 @@ if ('serviceWorker' in navigator) {
 // 启动离线提交队列同步（网络恢复自动重试 + 首屏补刷）
 initSubmissionSync()
 
+/**
+ * 把异步样式表从 media="print" 切回 all（第 96 轮 R7 引入拆分、R8 修 CSP 违规）。
+ *
+ * 为什么在这里做而不是在 <link onload> 里：CSP 是 script-src self，
+ * 内联事件处理器会被直接拦掉。R7 上线后实测控制台报
+ * 「Executing inline event handler violates ... script-src self」，
+ * 而样式就永远停在 media=print => 那 88.7KB 异步 CSS 从未生效过
+ * （首屏之外的页面会掉样式，R8 查展台空渲染时才暴露）。
+ *
+ * 现在由这段已在执行的入口 JS 负责切换：零内联脚本、CSP 安全。
+ * 时机选在挂载前（同步执行）：此时 <link> 已解析过 DOM，
+ * 切 media 只让浏览器重新匹配样式，不会多一次网络请求。
+ */
+const lazyCss = document.getElementById('lazy-css')
+if (lazyCss) lazyCss.setAttribute('media', 'all')
+
 const rootEl = document.getElementById('root')
 if (!rootEl) throw new Error('root element not found')
 
