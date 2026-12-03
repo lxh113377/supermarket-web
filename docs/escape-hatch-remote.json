@@ -1,7 +1,7 @@
 {
   "schema": "chaoshi-escape-hatch-remote-v1",
   "note": "`node scripts/check-escape-hatch-log.mjs --update-remote` 生成；联网取数（gh api），**永不进阻断链**（网络不通时它会把一次正常提交判红而本地无可自愈处置，户内规⑩）。判决面 = `.ci/contract.json` 的 `workflow` 字段（当前 CI）；别的 workflow 的红只作旁证印出、不进判决（C9 判覆盖：账本有而读数无 = 未覆盖，读数有而账本无 = 死读数；C10 判结论：判决面 RED 且无 `disposition.why` = 待处置）。",
-  "generatedUtc": "2026-12-01T18:12:58.033Z",
+  "generatedUtc": "2026-12-03T15:39:58.566Z",
   "scopeWorkflow": "CI",
   "repository": "https://github.com/lxh113377/supermarket-web.git",
   "rows": [
@@ -32,16 +32,10 @@
     {
       "id": "R#4",
       "head": "54963fe0730194b566945b3be2231ad4a16ea273",
-      "state": "RED",
+      "state": "UNVERIFIED",
       "ok": false,
-      "unverified": false,
-      "scope": "CI",
-      "failingRuns": [
-        "CI"
-      ],
-      "cancelledRuns": 0,
-      "sideRed": [],
-      "detail": "#4 head=54963fe branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "unverified": true,
+      "detail": "#4 head=54963fe ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过",
       "disposition": {
         "why": "run 36770177369 的 build-and-test 红在 Test (vitest, with v8 coverage)；基座判红时修复推不上去，故绕过。治本提交 9f19bef 只做落账，随后 CI 在 37670886613 之前的下一次成功 run 回绿。",
         "until": ""
@@ -80,16 +74,10 @@
     {
       "id": "R#7",
       "head": "00b92d432db3b2347fa8f08638768cd9fcd44bec",
-      "state": "RED",
+      "state": "UNVERIFIED",
       "ok": false,
-      "unverified": false,
-      "scope": "CI",
-      "failingRuns": [
-        "CI"
-      ],
-      "cancelledRuns": 0,
-      "sideRed": [],
-      "detail": "#7 head=00b92d4 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "unverified": true,
+      "detail": "#7 head=00b92d4 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过",
       "disposition": {
         "why": "run 37001054827 的 build-and-test 红在 Doc facts consistency gate（/web action 数与单测文件数在文档里写旧了）；治本提交 2b7155c 逐字订正为 35 与 123。",
         "until": ""
@@ -155,17 +143,10 @@
     {
       "id": "R#12",
       "head": "ecdc92d36c3cc09ee819115eaddd265573593153",
-      "state": "GREEN",
-      "ok": true,
-      "unverified": false,
-      "scope": "CI",
-      "failingRuns": [],
-      "cancelledRuns": 0,
-      "sideRed": [
-        "Uptime",
-        "D1 Daily Backup"
-      ],
-      "detail": "#12 head=ecdc92d branch=main｜判决面「CI」1 条：success 1／failure 0／cancelled 0／未结束 0｜旁证（非判决面）：Uptime、D1 Daily Backup 红 4 条 —— 与「CI 有没有绿」无关，不计入判决"
+      "state": "UNVERIFIED",
+      "ok": false,
+      "unverified": true,
+      "detail": "#12 head=ecdc92d ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
     },
     {
       "id": "R#13",
@@ -432,10 +413,14 @@
     {
       "id": "R#32",
       "head": "4fdb4c91c965230faaa1be9ce92b6a3c582976ac",
-      "state": "UNVERIFIED",
-      "ok": false,
-      "unverified": true,
-      "detail": "#32 head=4fdb4c9 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
+      "state": "GREEN",
+      "ok": true,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#32 head=4fdb4c9 branch=main｜判决面「CI」1 条：success 1／failure 0／cancelled 0／未结束 0"
     },
     {
       "id": "R#33",
@@ -668,14 +653,10 @@
     {
       "id": "R#50",
       "head": "514343791f68832b7b60c5beb86f40b285c92dae",
-      "state": "GREEN",
-      "ok": true,
-      "unverified": false,
-      "scope": "CI",
-      "failingRuns": [],
-      "cancelledRuns": 0,
-      "sideRed": [],
-      "detail": "#50 head=5143437 branch=HEAD｜判决面「CI」1 条：success 1／failure 0／cancelled 0／未结束 0"
+      "state": "UNVERIFIED",
+      "ok": false,
+      "unverified": true,
+      "detail": "#50 head=5143437 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
     },
     {
       "id": "R#51",
@@ -692,10 +673,16 @@
     {
       "id": "R#52",
       "head": "8fbf1c3bdd374bbb486e3f497c48e6655bfae25b",
-      "state": "UNVERIFIED",
+      "state": "CANCELLED",
       "ok": false,
       "unverified": true,
-      "detail": "#52 head=8fbf1c3 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [
+        "CI Deep Gates"
+      ],
+      "detail": "#52 head=8fbf1c3 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账｜旁证（非判决面）：CI Deep Gates 红 1 条 —— 与「CI 有没有绿」无关，不计入判决"
     },
     {
       "id": "R#53",
@@ -1743,18 +1730,10 @@
     {
       "id": "R#124",
       "head": "1e68a10e77f262eedf9fdd17a85688159f868326",
-      "state": "RED",
+      "state": "UNVERIFIED",
       "ok": false,
-      "unverified": false,
-      "scope": "CI",
-      "failingRuns": [
-        "CI"
-      ],
-      "cancelledRuns": 0,
-      "sideRed": [
-        "D1 Local Backup Weekly"
-      ],
-      "detail": "#124 head=1e68a10 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）｜旁证（非判决面）：D1 Local Backup Weekly 红 1 条 —— 与「CI 有没有绿」无关，不计入判决",
+      "unverified": true,
+      "detail": "#124 head=1e68a10 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过",
       "disposition": {
         "why": "本 commit 有两处红：① deploy = 同上 CF token 缺 Pages:Edit（A4 外部凭据）；② D1 Local Backup Weekly 的 scheduled run 46616822128 判红，日志原文 BACKUP_PASSPHRASE 不在 <repo>/.dev.vars —— 根因是脚本只读磁盘而 workflow 注的是环境变量，2026-12-01 已修（脚本改口径 + 接 REST 导出通道），并用 workflow_dispatch run 46673949373 真跑验证 success（产物 2,612,575B）。",
         "until": "2026-12-08"
@@ -1817,10 +1796,16 @@
     {
       "id": "R#129",
       "head": "35503e93356c86476e7ba7373db1bdc8d234ee12",
-      "state": "UNVERIFIED",
+      "state": "RED",
       "ok": false,
-      "unverified": true,
-      "detail": "#129 head=35503e9 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过",
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#129 head=35503e9 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
       "disposition": {
         "why": "gates 唯一红腿 = Per-chunk size budgets：echarts 5.6→6.1 后 bar/grid/axisHelper/installDataZoomInside 四件超线、未登记件 41 > 地板 38。处置 = 下一笔 8e9bd6d 按名册规则（实测×1.10 上取整到 100B）补登记 6 个新家族并机械重推导；本机 node scripts/report-item-budgets.mjs 现 verdict=GREEN（41 条全匹配 / 未登记 35），facts.itemBudgets.registered 同步 35→41（7df85d0）。",
         "until": ""
@@ -1841,10 +1826,14 @@
     {
       "id": "R#131",
       "head": "7df85d0d1961d680c0a2078de4fbe47c62ceb4c4",
-      "state": "UNVERIFIED",
+      "state": "CANCELLED",
       "ok": false,
       "unverified": true,
-      "detail": "#131 head=7df85d0 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#131 head=7df85d0 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
     },
     {
       "id": "R#132",
@@ -1897,14 +1886,10 @@
     {
       "id": "R#135",
       "head": "9f3402d6835805b83224eb1e826118390fd4d310",
-      "state": "CANCELLED",
+      "state": "UNVERIFIED",
       "ok": false,
       "unverified": true,
-      "scope": "CI",
-      "failingRuns": [],
-      "cancelledRuns": 1,
-      "sideRed": [],
-      "detail": "#135 head=9f3402d branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+      "detail": "#135 head=9f3402d ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
     },
     {
       "id": "R#136",
@@ -1971,14 +1956,456 @@
     {
       "id": "R#140",
       "head": "24256bfd45457cc722c2a8f2228675ffed5b66e7",
-      "state": "PENDING",
+      "state": "UNVERIFIED",
+      "ok": false,
+      "unverified": true,
+      "detail": "#140 head=24256bf ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
+    },
+    {
+      "id": "R#141",
+      "head": "5b0361a0d056253e0575b475c3835c20ae4c332e",
+      "state": "CANCELLED",
       "ok": false,
       "unverified": true,
       "scope": "CI",
       "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#141 head=5b0361a branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#142",
+      "head": "57e5c12e988277ef649cf5e237c83a206fccbfce",
+      "state": "UNVERIFIED",
+      "ok": false,
+      "unverified": true,
+      "detail": "#142 head=57e5c12 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
+    },
+    {
+      "id": "R#143",
+      "head": "363e2466ad0505854c921864e71e03c93263b90b",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [
+        "CI Deep Gates"
+      ],
+      "detail": "#143 head=363e246 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）｜旁证（非判决面）：CI Deep Gates 红 1 条 —— 与「CI 有没有绿」无关，不计入判决",
+      "disposition": {
+        "why": "run 46718986003 的 gates 红在 Test (vitest, with v8 coverage)，属判据侧可自愈红，绕过后由下一笔提交补齐；本笔绕过理由原文见 .ci/escape-hatch.jsonl 的 head=363e246 行（fix(lint): 去掉未用导入，本机 oxlint 0/0、该夹具 5 passed。上一笔 57e5c12 的 g…）。复算：gh run view 46718986003 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#144",
+      "head": "c8fb608510f3cf28663c065a0ac1bd3295d81340",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#144 head=c8fb608 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#145",
+      "head": "e8ccf7e68c411ff361a7aeecfaee2a8fdbdf68ea",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
       "cancelledRuns": 0,
       "sideRed": [],
-      "detail": "#140 head=24256bf branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 0／未结束 1"
+      "detail": "#145 head=e8ccf7e branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46725729306 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46725729306 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#146",
+      "head": "14339c5eefb7f167b9b0d2deaef2b314ce5160a5",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#146 head=14339c5 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46728401159 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46728401159 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#147",
+      "head": "2a115c678d4e5da45e4417c39a8b35381c495d8a",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#147 head=2a115c6 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46733732448 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46733732448 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#148",
+      "head": "cb4d1e4783587ef629092c51951516da2a6305ee",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#148 head=cb4d1e4 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46737991590 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46737991590 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#149",
+      "head": "59af260abcbf797a4cf190e79ed851d017dc2759",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [
+        "CI Deep Gates"
+      ],
+      "detail": "#149 head=59af260 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）｜旁证（非判决面）：CI Deep Gates 红 1 条 —— 与「CI 有没有绿」无关，不计入判决",
+      "disposition": {
+        "why": "run 46745651515 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46745651515 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#150",
+      "head": "7b9ec15bd87f9cce9f78dc619c95451993c25061",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#150 head=7b9ec15 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46782692213 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46782692213 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#151",
+      "head": "84c3f041118ef1de6b46157e1637466addc3c1f0",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#151 head=84c3f04 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46785190133 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46785190133 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#152",
+      "head": "e6ebffd34e1d056d5e37dcd41d1f36eb4009fd42",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#152 head=e6ebffd branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46788327779 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46788327779 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#153",
+      "head": "6eb6a30bc155ece4f2eb9b6aee16a5860f304eda",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#153 head=6eb6a30 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46790531903 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46790531903 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#154",
+      "head": "abfcc0e2f56555466d3eaadaa3c4ca15ff73896e",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#154 head=abfcc0e branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46796193756 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46796193756 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#155",
+      "head": "e614e764625029ad7c4f2861dbf77972277a4f7b",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#155 head=e614e76 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46797810622 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46797810622 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#156",
+      "head": "d65c6c4aa1d5896805a84beef4054d44fcf8db43",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#156 head=d65c6c4 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#157",
+      "head": "57ff14621ad21f473d06162f3568d3d0d3d59237",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#157 head=57ff146 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#158",
+      "head": "2cfcdbb0e2c23385d99e3bae8d04e9728e8dc2c7",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#158 head=2cfcdbb branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46803281570 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46803281570 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#159",
+      "head": "08d5aa280163c6dba2b9681c79a5ef5dfb98c786",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#159 head=08d5aa2 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#160",
+      "head": "212817fdf5f9dec34bdb191e21e08b32eb408ba2",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#160 head=212817f branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46810825074 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46810825074 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#161",
+      "head": "c3b990a9c7fcf639810fadef5697dcc56e534e9f",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#161 head=c3b990a branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#162",
+      "head": "0acaa0d92e45cb02fa5ec325ac4a7ebcfb35d3be",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#162 head=0acaa0d branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46816278802 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46816278802 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#163",
+      "head": "60ed43ca06949476657fd23a605a39e3e957d6b7",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#163 head=60ed43c branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46819280827 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46819280827 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#164",
+      "head": "b675833799830e5e5eb2c6c9c44c3559a6a208f5",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [
+        "CI Deep Gates"
+      ],
+      "detail": "#164 head=b675833 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）｜旁证（非判决面）：CI Deep Gates 红 1 条 —— 与「CI 有没有绿」无关，不计入判决",
+      "disposition": {
+        "why": "run 46823380836 的 gates 红在 Test (vitest, with v8 coverage)，属判据侧可自愈红，绕过后由下一笔提交补齐；本笔绕过理由原文见 .ci/escape-hatch.jsonl 的 head=b675833 行（docs(deploy): 部署交接清单，线上落后58提交含3条用户可感知。全量 165 文件 2278 用例绿、oxl…）。复算：gh run view 46823380836 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#165",
+      "head": "efb1b793332c7007f3d4f5031701777bd363a563",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#165 head=efb1b79 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46825278434 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46825278434 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#166",
+      "head": "7fd0140e416d09b6740d4a90916ab1b362250e6d",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#166 head=7fd0140 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46828887529 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46828887529 --json jobs。",
+        "until": ""
+      }
+    },
+    {
+      "id": "R#167",
+      "head": "90e95b2fe40d21c379bdfa1ce31c2c14dab255e9",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#167 head=90e95b2 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "run 46834070934 的判决面 CI 记 failure，六个 job 里唯一红的是 deploy（gates/browser-install/e2e/e2e-cloud-stub/visual 全 success），红因是仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据，wrangler 报 Authentication error [code: 10000]）；代码面没红，本笔绕过的就是这个不可自愈的红。复算：gh run view 46834070934 --json jobs。",
+        "until": ""
+      }
     }
   ]
 }

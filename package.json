@@ -51,6 +51,7 @@
     "docs:api": "node scripts/gen-api-doc.mjs",
     "verify:api-doc": "node scripts/check-api-doc.mjs",
     "verify:structure": "node scripts/check-structural-floor.mjs",
+    "guard:write": "node scripts/check-structural-floor.mjs && node scripts/mutation-guard.mjs clean && node scripts/check-eol-purity.mjs",
     "deploy:handoff": "node scripts/deploy-handoff.mjs",
     "check:size": "node scripts/check-bundle-size.mjs",
     "verify:functions": "node scripts/check-functions-build.mjs",
