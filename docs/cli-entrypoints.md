@@ -95,6 +95,7 @@
 | check-functions-build.mjs | esbuild 冷编译实测 9.0s（本地 9044ms），塞进 `npm test` 会把单测拖成分钟级；且它经 wrangler 起编译。已在 `npm run verify` 与 CI（ci.yml:165）以真命令跑过 |
 | verify-release-parity.mjs | 缺 `PARITY_AFTER_TS` 起点时**按设计 rc=2**（fail-closed，"没有起点就不判'看起来一样'"），探针的 rc=0 断言对它不成立；且比对要拉两端线上产物（网络）。`release-parity.yml:71` 以真命令跑 |
 | check-inline-css.mjs | 与 `check-bundle-size.mjs` 同族：**读 `dist/` 产物**（`dist/index.html` 的内联 `<style>` 与 CSP 哈希、`dist/_headers` 的生成段）。`npm test` 时点产物不一定在 ⇒ 探针必假红（缺产物时本件按 rc=2 fail-closed，不是装绿）。入口由 `verify` 链与 CI 的 build→test 顺序真跑过 |
+| check-first-paint-budget.mjs | **要真浏览器**：它起 Playwright + 本地 Chrome，用 CDP 的 `encodedDataLength` 量真实传输字节（这是本件存在的理由 —— 用解压后的 body 长度量会把 br 压掉的 3 倍当成本体积，R4–R6 三次因此把结论量反）。`npm test` 环境是无头 jsdom，没有浏览器 ⇒ 探针必假红。冷启动实测单跑约 8–12s（起 Chrome + 走一遍 networkidle + 2.5s 观察窗），塞进单测也会拖慢全链。入口以 `npm run verify:first-paint` 手动/CI 真跑过 |
 
 ## 非 node 入口（别名引用了探针起不了的入口；**第四十五轮的 G12 只看目录级漂移，这一张表看的是扩展级失踪**）
 
@@ -130,6 +131,7 @@
 G11 认的是"已证明停在门口"这个整词，不是子串 —— 否则 ❌ 行的"未停在门口"会被误判成声明。
 
 | 脚本 | 风险特征 | 实测依据 + 是否回到探针分母 |
+| check-first-paint-budget.mjs | http-server | **会起本地 HTTP 服务 + 真浏览器**（Playwright 起 Chrome，CDP 量传输字节）。自动探针 spawn 它等于在单测里开端口 + 起浏览器进程。实测单跑 8–12s。本表第四列的口径是「为什么不能自动 spawn」——它就是：会监听端口、会拉浏览器 |
 | --- | --- | --- |
 | check-backup-liveness.mjs | gh-cli | ✅ 已证明停在门口：骨架实测 rc=2 / 0s（缺 GITHUB_REPOSITORY 即 bail），`gh api` 在其后 ⇒ 回到分母 |
 | check-cron-health.mjs | gh-cli, writes-artifacts | ✅ 已证明停在门口：骨架**实测 rc=2 / 0.2s**（现测 156ms：缺 `GITHUB_REPOSITORY` 即在门口 bail），`gh api` 与 `writeFileSync(join(ROOT, REGISTRY))` 都在其后 ⇒ 回到分母。它的**入口**由 `tests/cronHealth.test.js` 以 `--fixture` 注入合成读数被子进程真跑（三档退出码 0/1/2 各一条：不碰网络、不改受版本控制的册） |

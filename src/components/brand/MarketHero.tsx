@@ -6,6 +6,7 @@ import { formatYuan } from '../../utils/format'
 import { prefetchRoute } from '../../prefetchBus'
 import { pickExhibits } from '../../data/pick-exhibits'
 import { products } from '../../data/products-seed'
+import { productSrcSet, productThumbUrl } from '../../utils/images'
 
 /** 开屏三件每次随机：模块加载时抽一次（一次页面会话内稳定，刷新/再开屏换新）。
  *  池子 = seed 全量零食（subcategories 含 snacks 的在售面），图源 /images/{order}.webp 全量在册。
@@ -68,13 +69,16 @@ export default function MarketHero({ open }: { open: boolean }) {
         <span className="showcase-word" aria-hidden="true" data-decorative="true">超柿</span>
         <div className="market-exhibits">
           {exhibits.map(item => <figure key={item.order} className={`market-exhibit ${item.className}`}>
-            {/* 首屏展台图 = 窄档最大 LCP 候选（412px 宽下展示位 183px）。
-                800w（36–96KB）在手机上等于多下 60–80KB；这里给 400w 变体 + 真实展示宽度，
-                宽屏（>900px）仍取 800w。fetchPriority 保留 high：它是首屏最大的图。 */}
+            {/* 首屏展台图 = 窄档最大 LCP 候选。
+                R6 实测（br 口径 / 390px DPR3）：这里原来直取 800w 原图
+                （image 56=102KB、38=125KB），而展示位只有 172px、DPR3 需要 516px ——
+                即"为了 516px 下 800px 的图"。改成复用 productSrcSet（含 R5 新增的
+                520w 中档 + 按磁盘真宽标注的 320/400w 小图），并让 sizes 与真实展示位对齐：
+                实测窄档展台位是 44vw，不是 46vw。fetchPriority 保留 high：它仍是首屏最大的图。 */}
             <div className="exhibit-photo"><img
-              src={`/images/sm/${item.order}.webp`}
-              srcSet={`/images/sm/${item.order}.webp 400w, /images/${item.order}.webp 800w`}
-              sizes="(max-width: 900px) 46vw, 34vw"
+              src={productThumbUrl(item.order) as string}
+              srcSet={productSrcSet(item.order)}
+              sizes="(max-width: 900px) 44vw, 34vw"
               width="800" height="800"
               alt={`${item.label} · ${item.sub} 商品摄影`}
               fetchPriority="high"

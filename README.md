@@ -57,6 +57,7 @@
 | `npm run verify:errors` | check-error-semantics.mjs |
 | `npm run verify:escape-hatch` | check-escape-hatch-log.mjs |
 | `npm run verify:event-sink` | verify-event-sink-d1.mjs |
+| `npm run verify:first-paint` | check-first-paint-budget.mjs |
 | `npm run verify:functions` | check-functions-build.mjs |
 | `npm run verify:governance` | check-governance-framework.mjs |
 | `npm run verify:images` | verify_images.py |

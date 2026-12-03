@@ -3,6 +3,7 @@ import { IconRobot } from '../components/Icons'
 import { CATEGORIES } from '../data/categories'
 import { MIN_DELIVERY_AMOUNT } from '../data/deliveryLimits'
 import { formatPrice, formatYuan } from '../utils/format'
+import { productSrcSet, productThumbUrl } from '../utils/images'
 import { products } from '../data/products-seed'
 import { getClosedMessage } from '../utils/businessHours'
 import { useBusinessHours } from '../hooks/useBusinessHours'
@@ -96,9 +97,12 @@ export default function HomePage() {
                 {/* 价签挂在**照片**右下角（第一版挂在条目底部，两行商品名被压住半行 ——
                     目检截图实测）。牌是货架上的牌，它属于货，不属于文字。 */}
                 <span className="home-shelf-photo">
+                  {/* R6：此前与展台图同一个病 —— 写死 sm/400w、没有中档，
+                      DPR3 手机上直接从 400w 跨到 800w。改走 productSrcSet（按磁盘真宽 +
+                      520w 中档），sizes 与实测展示位对齐（窄档约 164px ≈ 42vw）。 */}
                   <img
-                    src={'/images/sm/' + p.order + '.webp'}
-                    srcSet={'/images/sm/' + p.order + '.webp 400w, /images/' + p.order + '.webp 800w'}
+                    src={productThumbUrl(p.order) as string}
+                    srcSet={productSrcSet(p.order)}
                     sizes="(max-width: 639px) 42vw, 168px"
                     width={400}
                     height={400}

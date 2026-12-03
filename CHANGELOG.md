@@ -1,5 +1,12 @@
 ## [未发布]
 
+- **第 96 轮 R6：拆掉三个错误的测量口径，顺带修掉首屏最大的一处浪费（2026-12-04）**：这轮大部分时间在**证伪自己前面几轮的读数**，而不是加功能。
+  **三个口径错**（每个都把结论量反）：① 用 PowerShell 的 web 客户端量 HTTP 压缩 —— 它不透传 `Accept-Encoding`，量出"线上没压缩"，而 `fetch` 与 CDP 双双证明实际走 **Brotli**；② 本地 dist 服务器裸传，量与线上差 3 倍（**502KB vs 160KB**、FCP **2436ms vs 884ms**），据此得出的"预取抢带宽""内联 CSS 太重"两个结论**都不成立**；③ 两次对照实验都没先验证"对照组真的变了"就去看读数（R5 的 JS 替换没命中、本轮的 `route()` 拦住的 3 个 chunk br 后各 0KB）。
+  新增 `scripts/check-first-paint-budget.mjs`（`npm run verify:first-paint`）：把①②变成可复跑读数 —— 本地服务器按 `Accept-Encoding` 做 br（与 Cloudflare Pages 同口径），用 CDP 的 `encodedDataLength` 量真实线上字节而非解压后 body。三腿：T1 取数面 / T2 br 口径首屏预算（只报不拦）/ **T3 口径自证**（断言本地服务器确实回 `content-encoding: br`，否则这把尺子量的还是裸传）。按 cli-entrypoints 登记进「不可子进程豁免」（要真浏览器）+ 风险表（`http-server`）。
+  **口径修正后量出的真问题**：首屏 Image **191KB**（占 358KB 的 53%），因为首页展台图与货架图都写死 `sm/… 400w + 原图 800w` 两档、**没有 R5 新增的 520w 中档** ⇒ DPR3 手机上直接从 400w 跨到 800w（实测下的是 102KB / 125KB 的原图，用在 172px 的展示位上）。
+  修法：两处改用 `productSrcSet()`（按磁盘真宽标注 + 含 520w 中档），`sizes` 与实测展示位对齐（展台 46vw→**44vw**）。
+  **效果**：Image **191KB → 79KB（−112KB / −59%）**，首屏总量 **358KB → 246KB**，FCP **1188ms → 900ms**。真机三档验证：手机 DPR3 全 `mid/`（123KB）、DPR2 混用 sm+mid（105KB）、桌面 DPR1 走 mid（223KB）—— 都选对了。
+
 - **第 96 轮 R5：srcset 宽度描述符修正 + 新增 520w 中档（手机端商品图省 46%）（2026-12-04）**：查上一轮留下的一个隐患时发现的**真 bug** —— `productSrcSet` 把 `sm/` 一律声明成 `400w`，但 R4 缩边后 `sm/` 里实际有 32 张是 **320px**。srcset 第二列是真实像素宽，谎报会让浏览器按错密度选图。
   顺着查下去发现更大的浪费：商品卡在 390px 屏实测只有 **170px** 宽（不是我先前假设的 240px），DPR3 需要 510px，而候选只有 400w 与 800w 两档 ⇒ 浏览器只能跨到 **800w**（平均 51.2KB、最大 137KB）。本地实测 72 张 800w 缩到 520px、quality 78：**平均 51.2KB → 26.4KB（省 48%）**。
   三处改动：① `productThumbWidth()` 按磁盘真实宽度返回描述符（`tests/productImageSrcSet.test.js` W1/W2 双向对账，「表里有但磁盘不是 320」「磁盘是 320 但表里没有」都判红）；② 新增 `scripts/gen-mid-images.py` 生成 `public/images/mid/{order}.webp`（520px/q78，幂等：已存在且宽度达标就跳过，`--force` 才重压 —— R4 踩过 webp 重复编码掉画质的坑）；③ `sizes` 从虚高的 `46vw` 改成**实测的 44vw**（360/390/414px 实测 43.1–44.0vw），桌面从写死 `240px` 改成 `20vw`（实测 161–287px 浮动）。

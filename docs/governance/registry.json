@@ -16,8 +16,8 @@
       "source": "package.json scripts.verify 的 && 段数（2026-10-26 并入 verify:css-tokens 令牌引用⇄定义对账闸 ⇒ 44→45）"
     },
     "gateScripts": {
-      "value": 85,
-      "source": "scripts/*.mjs 文件数（口径=顶层 readdirSync、不递归 scripts/lib：实测磁盘顶层 73，git 跟踪含子目录 82、差的 9 个全在 lib）。2026-10-22 新增 print-parity.mjs + sync-print.mjs + print-tunnel.mjs ⇒ 69→72；2026-10-23 beb20ca 新增 backup-print-data.mjs ⇒ 72→73，该笔未同步本册；2026-10-24 round-4 新增 d1-local-backup.mjs ⇒ 73→74，本轮同步本册，而 CI 的 gates job 跑自己的步骤列表、不含 npm run verify ⇒ 只有本地聚合链会暴露，本轮按 F2 口径「改册追上现值」补记。；2026-12-02 第 95 轮新增 scripts/local-real-backend.mjs（真后端浏览器验收桩，挂 serve:real）⇒ 79→80。；2026-12-02 第 95 轮续新增 scripts/mutation-guard.mjs（变异还原守卫）⇒ 80→81。；2026-12-03 第 96 轮 R3 新增 scripts/check-anim-props.mjs（动画属性闸：无限循环动画只许用合成层属性）⇒ 84→85；verify 链同步并入 verify:anim-props ⇒ 48→49。"
+      "value": 86,
+      "source": "scripts/*.mjs 文件数（口径=顶层 readdirSync、不递归 scripts/lib：实测磁盘顶层 73，git 跟踪含子目录 82、差的 9 个全在 lib）。2026-10-22 新增 print-parity.mjs + sync-print.mjs + print-tunnel.mjs ⇒ 69→72；2026-10-23 beb20ca 新增 backup-print-data.mjs ⇒ 72→73，该笔未同步本册；2026-10-24 round-4 新增 d1-local-backup.mjs ⇒ 73→74，本轮同步本册，而 CI 的 gates job 跑自己的步骤列表、不含 npm run verify ⇒ 只有本地聚合链会暴露，本轮按 F2 口径「改册追上现值」补记。；2026-12-02 第 95 轮新增 scripts/local-real-backend.mjs（真后端浏览器验收桩，挂 serve:real）⇒ 79→80。；2026-12-02 第 95 轮续新增 scripts/mutation-guard.mjs（变异还原守卫）⇒ 80→81。；2026-12-03 第 96 轮 R3 新增 scripts/check-anim-props.mjs（动画属性闸：无限循环动画只许用合成层属性）⇒ 84→85；verify 链同步并入 verify:anim-props ⇒ 48→49。；2026-12-04 第 96 轮 R6 新增 scripts/check-first-paint-budget.mjs（首屏预算与传输口径对账：br 口径 + CDP 真实字节 + 口径自证 T3）⇒ 85→86；该件依赖真浏览器，按 cli-entrypoints 进「不可子进程豁免」+ 风险表（http-server），不进 verify 聚合链。"
     },
     "ciJobs": {
       "value": 6,

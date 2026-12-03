@@ -121,7 +121,8 @@
     "verify:css-tokens": "node scripts/check-css-tokens.mjs",
     "verify:anim-props": "node scripts/check-anim-props.mjs",
     "maintain:shrink-images": "python scripts/shrink-exhibit-images.py",
-    "maintain:gen-mid": "python scripts/gen-mid-images.py"
+    "maintain:gen-mid": "python scripts/gen-mid-images.py",
+    "verify:first-paint": "node scripts/check-first-paint-budget.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.1",
