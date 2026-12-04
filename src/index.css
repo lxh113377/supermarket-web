@@ -288,16 +288,44 @@ a { color: inherit; }
  * clip-path: inset(50%) + 1px 尺寸是 WAI 推荐的无障碍隐藏法：
  * 元素仍在无障碍树里（可 Tab 到、读屏能读），但视觉上不可见且不占布局。
  * 不用 display:none（拿不到焦点）、不用 opacity:0（读屏可能跳过）。 */
+/* skip-link 的隐藏方式（第 96 轮 R19 修 CLS，R24 修回归）。
+ *
+ * 这份写法要同时满足两个约束，而它们互相拉扯：
+ *
+ *   ① R19 的约束（CLS）：不能用 `top: -9999px`。
+ *      实测（PerformanceObserver layout-shift，390x844 DPR3，五次稳定）：
+ *        t=770ms  v=0.0284  node=A.skip-link
+ *        prev={width:390,height:24,top:0} -> cur={width:0,height:0,top:0}
+ *      fixed 元素从"有尺寸"变"无尺寸"会被 Chrome 计进 CLS。0.0284 在 good 阈值内，
+ *      但它是白送的偏移 —— 改成 clip-path 后 CLS 五次全 0。
+ *
+ *   ② R24 发现的约束（触控重叠）：不能把元素放在视口内。
+ *      tests/e2e-visual/skip-link.spec.ts:101 断言
+ *        skipInViewport 必须为 false（未聚焦时不占视口）
+ *      理由写在断言消息里：「未聚焦时仍占在视口内 ⇒ 会与相邻控件的触控区重叠」。
+ *
+ *      而 R19 我写的是 `top: 0.75rem; left: 0.75rem` —— 它**就在视口内**
+ *      （实测 top=12、bottom≤innerHeight）。于是 CI 上 20 条 visual 全红：
+ *        ✘ home/shop/shop-drinks/detail/cart/assistant/order-query
+ *          「main landmark 唯一、不被嵌套、且是 Tab 的第一站」
+ *      本地跑 spec 时这条其实一直红着，只是我没跑 visual 那套。
+ *
+ * 解法：把元素移到视口**上方**（top 负值）但**不用 -9999px**。
+ * 关键是"有尺寸"而不是"在视口内" —— R19 的病是尺寸塌成 0，不是位置。
+ * 用 top: -3rem 时元素仍保有 1px 尺寸（::after 与 clip-path 都不受影响），
+ * 但它整体落在视口外 ⇒ skipInViewport=false 且 CLS 仍为 0。
+ * 聚焦时把 top 拉回 0.75rem。 */
 .skip-link {
-  position: fixed; top: 0.75rem; left: 0.75rem; z-index: 200;
+  position: fixed; top: -3rem; left: 0.75rem; z-index: 200;
   width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap;
   padding: 0.6rem 1rem; border-radius: 0.5rem;
   background: rgb(var(--t-brand-500)); color: rgb(var(--t-espresso-950));
   font-size: 0.875rem; font-weight: 600; text-decoration: none;
 }
-/* 聚焦时解除隐藏：尺寸复原，clip-path 撤掉 */
+/* 聚焦时解除隐藏：回到视口内，尺寸复原，clip-path 撤掉 */
 .skip-link:focus-visible {
+  top: 0.75rem;
   width: auto; height: auto; overflow: visible;
   clip-path: none; white-space: normal;
 }

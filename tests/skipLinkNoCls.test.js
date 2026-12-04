@@ -46,6 +46,31 @@ describe('skip-link', () => {
     expect(r.focus, ':focus-visible 没把 clip-path 撤掉 ⇒ 聚焦了还是看不见').toMatch(/clip-path:\s*none/)
   })
 
+  it('R24-a 未聚焦时不许占视口（否则与相邻控件触控区重叠，CI 上 20 条 visual 会红）', () => {
+    // 一手实测：R19 我把 skip-link 写成 position: fixed; top: 0.75rem，
+    // 它**就在视口内**（top=12、bottom<=innerHeight）。
+    // tests/e2e-visual/skip-link.spec.ts:101 断言 skipInViewport 必须为 false，
+    // 于是 CI 上 20 条 visual 全红（home/shop/shop-drinks/detail/cart/assistant/order-query 各 ×2 retry）。
+    // 本地跑 visual 那套才发现 —— 单测从没碰过这个文件。
+    const r = skipLinkRules(CSS)
+    expect(r.base, '找不到 .skip-link 规则').not.toBeNull()
+    // 提取 base 里的 top 值
+    const m = /top:\s*(-?[\d.]+)(rem|px)/.exec(r.base)
+    expect(m, '.skip-link 必须显式写 top（决定它是否落在视口内）').not.toBeNull()
+    const value = Number(m[1])
+    const unit = m[2]
+    const px = unit === 'rem' ? value * 16 : value
+    expect(px, '未聚焦时 top=' + m[0] + ' 落在视口内 ⇒ 会与相邻控件触控区重叠（R24 的病）').toBeLessThan(0)
+    // 同时不许再退回 -9999px 那个写法（R19 的病：fixed 元素从有尺寸变无尺寸 => 白送 CLS）
+    expect(Math.abs(px), 'top 又回到 -9999px 级别 ⇒ R19 的 CLS 会重现').toBeLessThan(200)
+  })
+
+  it('R24-b 聚焦时必须把 top 拉回视口内（否则 Tab 到了也看不见）', () => {
+    const r = skipLinkRules(CSS)
+    expect(r.focus, '找不到 :focus-visible 规则').not.toBe('')
+    expect(r.focus, ':focus-visible 没把 top 拉回正值 ⇒ 聚焦了仍在视口外').toMatch(/top:\s*(0[.\d]*|[\d.]+)(rem|px)/)
+  })
+
   it('R19-d 组件注释与实现不许再各说各的', () => {
     const tsx = readFileSync(join(ROOT, 'src', 'components', 'SkipLink.tsx'), 'utf8')
     if (!/clip-path/.test(tsx)) return // 注释里没承诺，不需要对账

@@ -1,5 +1,11 @@
 ## [未发布]
 
+- **第 96 轮 R24：修掉 R19 引入的 skip-link 回归，并写清「本机 verify 不覆盖 visual」这个盲区（2026-12-04）**：定位 CI 上唯一未归因的红。gh run view 47255689822 实测 `Run visual & a11y assertions` 失败，**20 failed / 205 passed（12.5m）**，全部来自同一处：`tests/e2e-visual/skip-link.spec.ts:101` 的「未聚焦时 skip link 不许占视口（会与相邻控件触控区重叠）」。
+  **根因是我 R19 自己引入的**：为消 CLS 把 skip-link 写成 `position: fixed; top: 0.75rem` —— 它因此**落在视口内**（实测 top=12、bottom≤innerHeight）。R19 的约束（不许 `top:-9999px`，否则 fixed 元素从有尺寸变无尺寸 ⇒ CLS 0.0284）与 R24 的约束（未聚焦不许占视口）互相拉扯。
+  **解法**：移到视口**上方**但不用 -9999px —— `top: -3rem`。关键是「有尺寸」不是「在视口内」，R19 的病是尺寸塌成 0，不是位置。实测三条同绿：未聚焦 `top=-48 w=32 h=19 inViewport=false`、聚焦 `top=12 w=115 h=40 clip=none`、Enter 焦点落 `main-content`、**CLS 五次全 0**。visual 全套 **225 passed**。
+  **更要紧的发现**：`npm run verify` **压根不跑 visual**（实测链里 visual=false、e2e=false），所以 R19–R23 连续五轮的「verify rc=0」虽是真的，**却不意味着 CI 会绿**。新增 `docs/verify-scope.md` 写清它跑什么、不跑什么、这条覆盖差咬过谁，并在 `tests/verifyScopeGap.test.js` 加 4 腿判据。
+  判据同时加固：`tests/skipLinkNoCls.test.js` 从 4 腿扩到 6 腿，新增 R24-a（未聚焦 top 必须为负、且绝对值 <200 —— 同时守住「不占视口」与「不退回 -9999px」）与 R24-b（聚焦必须把 top 拉回正值）。负例演习：改回 `top: 0.75rem`，R24-a 立刻判红；还原后 6/6 复绿。
+
 - **第 96 轮 R21：触控面首测 —— 每页都有的返回按钮只有 36×36（2026-12-04）**：真实 hit-test 实测（`hasTouch + isMobile`，390×844 DPR3），顶栏「返回」在 5 个页面上是 **36×36**、助手页更小 **32×32**。Apple HIG 是 44pt、Material 是 48dp —— 36px 在 DPR3 上仅 108 物理像素，拇指很容易点空。
   **根因不是「忘了改」，是「散在 9 处」**：`AssistantPage` / `CartPage` / `CategoryPage` / `CustomerPage` / `OrderConfirmPage` / `OrderQueryPage` / `PaymentPage` / `ProductDetailPage` / `ServiceFormPage` 各写一遍，写法还在 `w-8 h-8`（32）与 `w-9 h-9`（36）之间摇摆。而视觉尺寸是顶栏对齐的设计定式，不能为了触控把它撑大。抽成 `.icon-btn` 一处定义 + `::after` 外扩命中区（不占布局、不改视觉），`.icon-btn-sm` 给视觉 32px 的按钮扩 6px。
   实测效果：`category/life`、`service/express`、`order-query` 三个页面「命中区 <44」从 2 降到 **0**，`cart` 从 4 降到 1，`assistant` 从 15 降到 13（返回按钮已出列）。面包屑另加 `.crumb-44`（纵向扩 14px 到 44，**横向刻意不扩** —— 相邻 gap 只有 6px，横扩会互相重叠，点「首页」命中「食品」比小更糟）。
