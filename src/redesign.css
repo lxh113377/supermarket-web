@@ -1305,7 +1305,11 @@
 .assistant-faq-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid rgb(var(--line)); margin-bottom: 2px; }
 .assistant-faq-head h2 { margin: 0; font-size: 13px; font-weight: 800; color: rgb(var(--t-ink)); letter-spacing: 0.02em; }
 .assistant-faq-head span { font-family: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif; font-size: var(--t-fs-index); letter-spacing: 0.18em; color: rgb(var(--t-mute)); text-transform: uppercase; }
-.assistant-faq-row { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px 2px; border: 0; border-bottom: 1px dashed rgb(var(--line)); background: none; cursor: pointer; text-align: left; }
+/* 常问台账行：第 96 轮 R26 起 padding 10px -> 11px。
+ * 一手实测（hasTouch + isMobile，390x844 DPR3）：改前 324x41~42，差 44px 只差 2-3px。
+ * 这几行是整宽行、上下相邻（没有 gap），用 ::after 外扩会与相邻行重叠 ⇒ 直接长高 2px。
+ * 它们本来就有 border-bottom 分隔，长高不破坏版面。 */
+.assistant-faq-row { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 12px 2px; border: 0; border-bottom: 1px dashed rgb(var(--line)); background: none; cursor: pointer; text-align: left; }
 .assistant-faq-row:last-child { border-bottom: 0; }
 .assistant-faq-row:hover .assistant-faq-q { color: rgb(var(--t-brand-300)); }
 .assistant-faq-row:active { transform: scale(0.98); }

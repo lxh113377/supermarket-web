@@ -376,6 +376,35 @@ img { max-width: 100%; display: block; -webkit-touch-callout: none; }
     right: 0;
   }
 
+  /* 助手快捷问题 chips：视觉 30px 高，命中区纵向扩到 44px（第 96 轮 R26）。
+   *
+   * 一手实测（hasTouch + isMobile，390x844 DPR3，/#/assistant 空态）：
+   *   chips    81x30 / 97x30 / 121x30 / 109x30 / 168x30   <- 差 14px
+   *   faq 行   324x41 ~ 324x42                            <- 差 2-3px
+   *   发送键   44x44                                       <- 唯一达标
+   *
+   * 这两类是顾客在助手页最常点的入口（开场就摆在眼前），30px 高在拇指下太窄。
+   *
+   * 为什么只扩纵向不扩横向：容器是 flex-wrap，横向 gap 只有 8px。
+   * 横向各扩 7px 会让左右相邻的两个 chips 重叠 6px —— 点「几点营业」命中「怎么付款」，
+   * 那比偏小更糟。纵向同理，所以 R26 同时把纵向 gap 从 8px 加到 14px（gap-y-3.5），
+   * 让上下相邻的扩后也刚好不重叠（8px 时实测只拿到 38px，14px 才够 44）。
+   * （与 .crumb-44 同一个取舍，同理记录。） */
+  .chip-44 { position: relative; }
+  .chip-44::after {
+    content: '';
+    position: absolute;
+    /* 各扩 8px：30px 视觉盒 + 上下各 8 = 46px ≥ 44。
+       为什么不是 7px（恰好 44）：容器纵向 gap 是 14px，各扩 7 时两个相邻伪元素
+       正好贴边相切，实测 elementFromPoint 只拿到 42px（边界归属有 1-2px 抖动）。
+       扩 8px 让相邻的重叠 2px —— 这里重叠是**安全**的：上下相邻的 chips 都在同一个
+       事件委托容器里，两者点哪个都是"选一个建议问题"，不会像左右相邻那样语义不同。 */
+    top: -8px;
+    bottom: -8px;
+    left: 0;
+    right: 0;
+  }
+
   /* 圆形图标按钮（返回 / 关闭）：视觉 32-36px，但**命中区必须到 44px**（第 96 轮 R21）。
    *
    * 一手动因：真实 hit-test 实测（hasTouch + isMobile，390x844 DPR3），

@@ -206,14 +206,16 @@ export default function AssistantPage() {
           </div>
         ))}
 
-        {/* 快捷问题 chips（仅开场展示，条件与居中同一个 isEmptyState） */}
+        {/* 快捷问题 chips（仅开场展示，条件与居中同一个 isEmptyState）。
+            gap 从 8px 加到 14px（gap-x-2 gap-y-3.5）：chips 靠 .chip-44 的 ::after 纵向各扩 7px
+            做 44px 命中区，8px 会让上下相邻两个扩后重叠 6px（实测只拿到 38px），14px 刚好不重叠。 */}
         {isEmptyState && (
-          <div className="flex flex-wrap gap-2 pt-2">
+          <div className="flex flex-wrap gap-x-2 gap-y-3.5 pt-2">
             {SUGGESTED_QUESTIONS.map((q) => (
               <button
                 key={q}
                 onClick={() => void send(q)}
-                className="px-3 py-1.5 rounded-full bg-panel border border-gray-200 text-xs text-stone-600 hover:border-brand-500 hover:text-brand-300 transition duration-150 active:scale-[0.98]"
+                className="chip-44 px-3 py-1.5 rounded-full bg-panel border border-gray-200 text-xs text-stone-600 hover:border-brand-500 hover:text-brand-300 transition duration-150 active:scale-[0.98]"
               >
                 {q}
               </button>

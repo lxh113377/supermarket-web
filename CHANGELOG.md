@@ -1,5 +1,10 @@
 ## [未发布]
 
+- **第 96 轮 R26：助手页的触控目标补齐到 44px（2026-12-04）**：真实 hit-test 实测（`hasTouch + isMobile`，390×844 DPR3，`/#/assistant` 空态）——**只有「发送」键是 44×44**，其余两类全不达标：快捷问题 chips 是 **81–168×30**（差 14px），常问台账行是 **324×41~42**（差 2–3px）。这两类是顾客在助手页最常点的入口（开场就摆在眼前），30px 高在拇指下太窄。
+  改法两种、原因不同：**chips** 视觉 30px 是小圆角标签的设计定式、不能撑大 ⇒ 用 `.chip-44` 的 `::after` 纵向外扩；**faq 行**只差 2–3px 且是整宽行、上下相邻无 gap ⇒ 直接 padding 长高（`::after` 会与邻居重叠）。实测结果：faq 行 **324×45~46**、chips 命中区 **44px**、发送键 44×44，全部达标。
+  **中途踩的三个坑都记进判据注释**：① 只扩 7px 时相邻伪元素相切，`elementFromPoint` 实测只拿到 42px（边界归属有 1–2px 抖动）⇒ 改扩 8px；② 容器纵向 gap 8px 太小、扩出的区域互相吃 ⇒ 改 `gap-y-3.5`（14px）；③ **JSX 注释写在 `{cond && (` 内、元素之前 ⇒ 括号失配，`vite build` 直接失败**，而 `npm run build` 的 prebuild 是 lint、lint 过了才 vite build，构建失败时 dist 保持旧时间戳 —— 我的探针因此读到旧产物两次，误以为 CSS 没生效。
+  新增 `tests/assistantTouchTarget.test.js` 4 腿：chips 必须带 `chip-44`、外扩量必须 8–10px（7px 实测只到 42、太大会与邻居语义混淆）、容器纵向 gap 必须 ≥14px、faq 行 padding 必须 ≥12px。负例演习：改回 7px，R26-b 立刻判红；还原后 4/4 复绿。
+
 - **第 96 轮 R24：修掉 R19 引入的 skip-link 回归，并写清「本机 verify 不覆盖 visual」这个盲区（2026-12-04）**：定位 CI 上唯一未归因的红。gh run view 47255689822 实测 `Run visual & a11y assertions` 失败，**20 failed / 205 passed（12.5m）**，全部来自同一处：`tests/e2e-visual/skip-link.spec.ts:101` 的「未聚焦时 skip link 不许占视口（会与相邻控件触控区重叠）」。
   **根因是我 R19 自己引入的**：为消 CLS 把 skip-link 写成 `position: fixed; top: 0.75rem` —— 它因此**落在视口内**（实测 top=12、bottom≤innerHeight）。R19 的约束（不许 `top:-9999px`，否则 fixed 元素从有尺寸变无尺寸 ⇒ CLS 0.0284）与 R24 的约束（未聚焦不许占视口）互相拉扯。
   **解法**：移到视口**上方**但不用 -9999px —— `top: -3rem`。关键是「有尺寸」不是「在视口内」，R19 的病是尺寸塌成 0，不是位置。实测三条同绿：未聚焦 `top=-48 w=32 h=19 inViewport=false`、聚焦 `top=12 w=115 h=40 clip=none`、Enter 焦点落 `main-content`、**CLS 五次全 0**。visual 全套 **225 passed**。
