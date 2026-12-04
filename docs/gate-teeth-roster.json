@@ -1,5 +1,5 @@
 {
-  "$comment": "判据牙齿清单：每条 = 一个已知会产生缺陷的注入 + 应该判红的判据。由 scripts/check-gate-teeth.mjs 逐条注入→跑判据→还原。清单里的每条都来自真实轮次的实测（不是假想）。",
+  "$comment": "判据牙齿清单：每条 = 一个已知会产生缺陷的注入 + 应该判红的判据。由 scripts/check-gate-teeth.mjs 逐条注入→跑判据→还原。清单里的每条都来自真实实测（R28 首批 3 条 + R29 新增 3 条），不是假想。",
   "mutations": [
     {
       "id": "css-token-undefined",
@@ -11,7 +11,7 @@
     },
     {
       "id": "img-missing-alt",
-      "why": "img 缺 alt（check-a11y-static 的既有规则）",
+      "why": "img 缺 alt（R28 实测：check-a11y-static 点名）",
       "file": "src/pages/NotFoundPage.tsx",
       "append": "\nexport const RTeethProbe = () => <img src=\"/x.webp\" />\n",
       "gate": "check-a11y-static.mjs",
@@ -19,10 +19,35 @@
     },
     {
       "id": "limit-const-unregistered",
-      "why": "新增一个上限类常量但不登记名册（check-limit-provenance C2 应点名）",
+      "why": "新增上限类常量但不登记名册（R28 实测：check-limit-provenance C2 点名）",
       "file": "src/utils/shelf-selection.ts",
       "append": "\nexport const MAX_R_TEETH_PROBE = 99\n",
       "gate": "check-limit-provenance.mjs",
+      "expectRed": true
+    },
+    {
+      "id": "csp-meta-missing",
+      "why": "删掉 index.html 的 CSP meta（R29 实测：check-csp-static 报「没找到 CSP meta」并 rc=1）",
+      "file": "index.html",
+      "from": "http-equiv=\"Content-Security-Policy\"",
+      "to": "http-equiv=\"Content-Security-Policy-teeth-probe-removed\"",
+      "gate": "check-csp-static.mjs",
+      "expectRed": true
+    },
+    {
+      "id": "anim-layout-keyframe",
+      "why": "关键帧动画了布局属性 left（R29 实测：check-anim-props A2 点名并建议改用 transform）",
+      "file": "src/redesign.css",
+      "append": "\n@keyframes r29-teeth-probe {\n  from { left: 0; }\n  to { left: 100px; }\n}\n.r29-teeth-probe { animation: r29-teeth-probe 1s linear; }\n",
+      "gate": "check-anim-props.mjs",
+      "expectRed": true
+    },
+    {
+      "id": "env-unregistered",
+      "why": "src 里引用未登记的 VITE_* 变量（R29 实测：check-env-docs 报「登记册没有这一行」并 rc=1）",
+      "file": "src/utils/format.ts",
+      "append": "\nexport const R29_TEETH_PROBE = import.meta.env.VITE_R29_TEETH_PROBE_UNREGISTERED\n",
+      "gate": "check-env-docs.mjs",
       "expectRed": true
     }
   ]

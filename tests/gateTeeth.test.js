@@ -17,6 +17,17 @@ import { loadRoster } from '../scripts/check-gate-teeth.mjs'
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 describe('判据牙齿清单', () => {
+  it('R29-a 清单必须覆盖至少 4 个不同判据（3 条太少，覆盖不到各面）', () => {
+    const gates = new Set(loadRoster().map((m) => m.gate))
+    expect(gates.size, '只覆盖 ' + gates.size + ' 个判据 ⇒ 牙齿清单太薄，护不住各面').toBeGreaterThanOrEqual(4)
+  })
+
+  it('R29-b 清单里的 gate 必须真的存在于 scripts/（拼错等于静默跳过）', () => {
+    for (const m of loadRoster()) {
+      expect(existsSync(join(ROOT, 'scripts', m.gate)), m.id + ' 的 gate 拼错了或不存在：' + m.gate).toBe(true)
+    }
+  })
+
   it('R28-a 清单存在且非空（空清单等于没测）', () => {
     const r = loadRoster()
     expect(r, 'docs/gate-teeth-roster.json 不存在或没有 mutations 数组').not.toBeNull()

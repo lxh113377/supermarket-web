@@ -182,3 +182,54 @@ OK  limit-const-unregistered  →  check-limit-provenance.mjs  rc=1
 （`--tap-y`/`--tap-x` 有 fallback 默认值，`--brand-bar` 早已在往轮改名成 `--t-brand-bar`）。
 
 ⇒ **证伪**。这个仓连「旧名盲区」都治过并留了记录（见 `index.css:125-131` 那段注释）。
+
+## 第 96 轮 R29：牙齿清单从 3 条扩到 6 条
+
+R28 只放了 3 条，覆盖不到各面。这轮先**逐条实测注入是否真的会让判据变红**，
+再把验证过的写进清单——不写没有实测过的。
+
+| id | 注入 | 判据 | 实测结果 |
+|---|---|---|---|
+| `css-token-undefined` | 引用未定义的 `--t-*` | `check-css-tokens` | rc=1，点名令牌 |
+| `img-missing-alt` | `img` 缺 `alt` | `check-a11y-static` | rc=1 |
+| `limit-const-unregistered` | 新增上限常量不登记 | `check-limit-provenance` | rc=1，C2 点名 |
+| `csp-meta-missing` | 删掉 `index.html` 的 CSP meta | `check-csp-static` | rc=1，「没找到 CSP meta」 |
+| `anim-layout-keyframe` | 关键帧动画 `left` | `check-anim-props` | rc=1，A2 建议改 transform |
+| `env-unregistered` | 引用未登记的 `VITE_*` | `check-env-docs` | rc=1，17→18 并点名 |
+
+```
+$ node scripts/check-gate-teeth.mjs
+OK  css-token-undefined  →  check-css-tokens.mjs  rc=1
+OK  img-missing-alt  →  check-a11y-static.mjs  rc=1
+OK  limit-const-unregistered  →  check-limit-provenance.mjs  rc=1
+OK  csp-meta-missing  →  check-csp-static.mjs  rc=1
+OK  anim-layout-keyframe  →  check-anim-props.mjs  rc=1
+OK  env-unregistered  →  check-env-docs.mjs  rc=1
+[gate-teeth] PASS：6 条变异全部让对应判据变红（判据有牙齿）
+```
+
+### 两个注入方式踩错的坑（记下来省得重犯）
+
+**① `process.env.X` 在 `src/` 里不算数**
+
+`check-env-docs` 的口径是「`functions/**` 里的 `env.X` + `src/**` 里的 `VITE_*`」。
+我往 `src/` 注入 `process.env.R29_TEETH_PROBE_UNREGISTERED` 时它仍报 17 个变量不变——
+**不是判据漏了，是我注入的形态不在它的取数口径里**。改成 `import.meta.env.VITE_*` 后立刻判红（17→18）。
+
+> 这与 R26/R27 同一族：**判据说"没发现问题"时，先确认自己的注入落进了它的取数面**。
+
+**② 删文件的变异不能用 `fs.unlinkSync`**
+
+`import-cycles` 的注入需要造一个循环（新建探针文件 + 改一个源文件指向它）。
+清理时 `fs.unlinkSync` 被工作区纪律拦下（Windows 上删除必须走回收站）——这是对的，改用 `handoff.py recycle`。
+
+### 哪些判据**不适合**放进清单（连同原因一起记下）
+
+| 判据 | 为什么不放 |
+|---|---|
+| `check-eol-purity` | 读的是 **git index**，注入要走 `git add` 才能被看见，会污染索引 |
+| `check-bundle-size` | 读 `dist/`，注入需要重新构建（单条约 10 秒，整套会太慢） |
+| `check-dist-fresh` | 它本身就是判「产物新不新鲜」，注入它等于让它判自己 |
+| 网络类（`check-backup-liveness` / `check-cron-health` / `check-branch-protection`） | 依赖远端状态，注入不可重复 |
+
+这四条不是"忘了加"，是**做不了**；写下来免得下一轮重新琢磨一遍。
