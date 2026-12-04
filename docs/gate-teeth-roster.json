@@ -1,0 +1,29 @@
+{
+  "$comment": "判据牙齿清单：每条 = 一个已知会产生缺陷的注入 + 应该判红的判据。由 scripts/check-gate-teeth.mjs 逐条注入→跑判据→还原。清单里的每条都来自真实轮次的实测（不是假想）。",
+  "mutations": [
+    {
+      "id": "css-token-undefined",
+      "why": "引用一个未定义的 --t-* 令牌（R28 实测：check-css-tokens 会点名并 rc=1）",
+      "file": "src/index.css",
+      "append": "\n.r-teeth-probe { color: var(--t-not-defined-teeth-probe); }\n",
+      "gate": "check-css-tokens.mjs",
+      "expectRed": true
+    },
+    {
+      "id": "img-missing-alt",
+      "why": "img 缺 alt（check-a11y-static 的既有规则）",
+      "file": "src/pages/NotFoundPage.tsx",
+      "append": "\nexport const RTeethProbe = () => <img src=\"/x.webp\" />\n",
+      "gate": "check-a11y-static.mjs",
+      "expectRed": true
+    },
+    {
+      "id": "limit-const-unregistered",
+      "why": "新增一个上限类常量但不登记名册（check-limit-provenance C2 应点名）",
+      "file": "src/utils/shelf-selection.ts",
+      "append": "\nexport const MAX_R_TEETH_PROBE = 99\n",
+      "gate": "check-limit-provenance.mjs",
+      "expectRed": true
+    }
+  ]
+}

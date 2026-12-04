@@ -131,3 +131,54 @@ node scripts/check-dist-fresh.mjs --allow-stale   # 显式接受旧产物（打�
 判据见 `tests/distFreshness.test.js` 5 腿，含三条反向：
 产物更新时不判 stale（防假警报）、0.5 秒差不判 stale（防每次构建完误报）、
 `_` 开头的探针目录必须跳过（否则探针自己一动就让判据红）。
+
+## 第 96 轮 R28：判据牙齿自检
+
+R17 / R24 / R26 三轮里，我各手动做过一次「注入缺陷 → 看判据会不会红」，
+每次都是现写一段临时脚本、跑完删掉。**做完的事没有留下来，下一轮还得重写。**
+
+这轮把它固化：
+
+- `docs/gate-teeth-roster.json` —— 已知缺陷清单，每条 = 一个注入 + 应该判红的判据；
+- `scripts/check-gate-teeth.mjs` —— 逐条注入 → 跑判据 → 断言变红 → 还原。
+
+三条设计取舍：
+
+- **清单式，不是 fuzzing**。乱变异会让判据红在无关的地方，得不出「这条判据对这个缺陷有没有牙齿」；
+  清单式 = 一条缺陷一个已知答案。
+- **每条都来自真实轮次的实测**，不是假想。清单里 `why` 必须写清它代表哪类缺陷。
+- **还原由 finally 保证**，任何一条抛错都不会把工作区留在变异态。
+
+### 当前清单（3 条）
+
+| id | 注入 | 判据 |
+|---|---|---|
+| `css-token-undefined` | 引用一个未定义的 `--t-*` 令牌 | `check-css-tokens.mjs` |
+| `img-missing-alt` | `img` 缺 `alt` | `check-a11y-static.mjs` |
+| `limit-const-unregistered` | 新增上限类常量但不登记名册 | `check-limit-provenance.mjs` |
+
+```
+$ node scripts/check-gate-teeth.mjs
+OK  css-token-undefined  →  check-css-tokens.mjs  rc=1
+OK  img-missing-alt  →  check-a11y-static.mjs  rc=1
+OK  limit-const-unregistered  →  check-limit-provenance.mjs  rc=1
+[gate-teeth] PASS：3 条变异全部让对应判据变红（判据有牙齿）
+```
+
+### 本轮被证伪的两个假设（写下来省得下轮重查）
+
+**假设 A：还有判据跑在零分母上仍报 PASS**
+
+实测：50 个门禁脚本里只有 1 个不含 `零分母|取数面|fail-closed|process.exit(2)` 关键词，
+而它（`check-head-closure.mjs`）首行就写着「缺输入面：骨架里实测 rc=2 / 0s 停在门口」——
+它有处理，只是用了别的词（`requireInputs`）。
+
+⇒ **证伪**。这个仓在「零分母不判绿」上是齐的。
+
+**假设 B：`check-css-tokens` 有非 `--t-*` 的盲区**
+
+实测：注入 `--t-not-defined-r28` 后立刻判红并点名；
+9 个非 `--t-*` 变量里 3 个「无定义」是我的脚本误报
+（`--tap-y`/`--tap-x` 有 fallback 默认值，`--brand-bar` 早已在往轮改名成 `--t-brand-bar`）。
+
+⇒ **证伪**。这个仓连「旧名盲区」都治过并留了记录（见 `index.css:125-131` 那段注释）。
