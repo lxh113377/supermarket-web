@@ -25,6 +25,7 @@ import { fileURLToPath } from 'node:url'
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '..')
 const OUT = path.join(root, 'src', 'data', 'exhibit-candidates.ts')
+const SHELF_OUT = path.join(root, 'src', 'data', 'shelf-orders.ts')
 
 /** 候选阈值：mid/ 图超过这个字节数就不进首屏展台池 */
 export const MAX_EXHIBIT_BYTES = 30 * 1024
@@ -96,7 +97,7 @@ function render(kept) {
   return lines.join('\n')
 }
 
-function main() {
+async function main() {
   const check = process.argv.includes('--check')
   // 输入面自检（第 96 轮 R9，被「缺输入面探针」抓到）：
   // 本件用**脚本位置推导的绝对路径**读 seed 与图片，所以从任何目录跑都能"成功" ——
@@ -130,9 +131,87 @@ function main() {
     return 0
   }
   writeFileSync(OUT, next, 'utf8')
+  const { picked, total } = await buildShelf()
+  if (picked.length < 1) {
+    console.error('[exhibit-candidates] 货架一件都选不出来 => 未观测')
+    return 2
+  }
+  writeFileSync(SHELF_OUT, renderShelf(picked), 'utf8')
+  console.log('[shelf] 已写 ' + picked.length + ' 件（在售 ' + total + ' 件中取，合计 ' +
+    picked.reduce((a, p) => a + p.kb, 0).toFixed(1) + 'KB，子类 ' + new Set(picked.map((p) => p.subs[0])).size + ' 种）')
   console.log('[exhibit-candidates] 已写｜零食池 ' + orders.length + '｜候选 ' + kept.length +
     '（剔除 ' + dropped.length + ' 张：' + dropped.map((d) => d.order + '=' + Math.round(d.bytes / 1024) + 'KB').join(' ') + '）')
   return 0
 }
 
-process.exit(main());
+/**
+ * 同时生成「今日货架」的取数清单（第 96 轮 R14）。
+ *
+ * 与展台候选池同一个理由：浏览器读不到图体积，所以构建期算好。
+ * 规则见 src/utils/shelf-selection.ts（跨子类轮询 + 每类取最轻）。
+ */
+function renderShelf(picked) {
+  const lines = []
+  lines.push('// 自动生成，勿手改（scripts/gen-exhibit-candidates.mjs）')
+  lines.push('//')
+  lines.push('// 首页「今日货架」八件：跨子类轮询 + 每类取最轻。')
+  lines.push('// 旧实现按 order 升序取头八件 —— order 1-8 全是饮料（内容单一），')
+  lines.push('// 且 mid 图合计 132.1KB 不受任何约束。新规则实测 90.9KB / 8 个子类。')
+  lines.push('// 规则实现与判据见 src/utils/shelf-selection.ts、tests/shelfSelection.test.js。')
+  lines.push('')
+  lines.push('export const SHELF_ORDERS: readonly number[] = [')
+  const nums = picked.map((p) => p.order)
+  for (let i = 0; i < nums.length; i += 12) lines.push('  ' + nums.slice(i, i + 12).join(', ') + ',')
+  lines.push(']')
+  lines.push('')
+  return lines.join('\n')
+}
+
+/** 货架取数：在售面 + 有 mid 图 + 体积不超阈值，然后跨子类轮询 */
+async function buildShelf() {
+  // 这里**内联**同一套规则，不 import src/utils/shelf-selection.ts ——
+  // node 直接跑 .mjs 时解不了 .ts（R8 踩过一次，那块注释还在上面）。
+  // 两侧一致性由 tests/shelfSelection.test.js 的「生成器 ⇄ 纯函数」逐件对账守住：
+  // 那个测试把生成器的输出与纯函数的输出比一遍，不等就红。
+  // 常量从纯函数模块抄过来会变成第二份真相源，所以这里直接写字面量并由判据对账。
+  const MAX_SHELF_BYTES = 32 * 1024
+  const SHELF_SIZE = 8
+  const seed = readFileSync(path.join(root, 'src', 'data', 'products-seed.ts'), 'utf8')
+  const items = []
+  for (const line of seed.split('\n')) {
+    if (!/subcategories:\s*\[/.test(line) || !/price:/.test(line) || !/order:\s*\d/.test(line)) continue
+    if (/enabled:\s*false/.test(line)) continue
+    const ord = /order:\s*(\d+)/.exec(line)
+    const nm = /name:\s*'([^']+)'/.exec(line)
+    const subsRaw = /subcategories:\s*\[([^\]]*)\]/.exec(line)
+    if (!ord || !nm || !subsRaw) continue
+    const subs = subsRaw[1].replace(/["'\s]/g, '').split(',').filter(Boolean)
+    const kb = exhibitBytes(Number(ord[1]))
+    if (kb === null) continue
+    items.push({ order: Number(ord[1]), name: nm[1], subs, kb: kb / 1024 })
+  }
+  const usable = items.filter((x) => x.kb <= MAX_SHELF_BYTES / 1024)
+  const groups = new Map()
+  for (const p of [...usable].sort((a, b) => a.kb - b.kb || a.order - b.order)) {
+    const key = p.subs[0] || 'other'
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(p)
+  }
+  const keys = [...groups.keys()]
+  const picked = []
+  for (let round = 0; picked.length < SHELF_SIZE; round += 1) {
+    let tookAny = false
+    for (const k of keys) {
+      const arr = groups.get(k)
+      if (arr[round]) {
+        picked.push(arr[round])
+        tookAny = true
+        if (picked.length >= SHELF_SIZE) break
+      }
+    }
+    if (!tookAny) break
+  }
+  return { picked, total: items.length }
+}
+
+process.exit(await main());

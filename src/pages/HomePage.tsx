@@ -5,6 +5,7 @@ import { MIN_DELIVERY_AMOUNT } from '../data/deliveryLimits'
 import { formatPrice, formatYuan } from '../utils/format'
 import { productSrcSet, productThumbUrl } from '../utils/images'
 import { products } from '../data/products-seed'
+import { SHELF_ORDERS } from '../data/shelf-orders'
 import { getClosedMessage } from '../utils/businessHours'
 import { useBusinessHours } from '../hooks/useBusinessHours'
 import { prefetchRoute } from '../prefetchBus'
@@ -18,9 +19,20 @@ import MarketHero from '../components/brand/MarketHero'
  *  所以首页这一件点进去就是商城里那一条记录，不是另造一套 id 口径。 */
 const onSale = products.filter((p) => p.enabled !== false && typeof p.order === 'number')
 const onSaleCount = onSale.length
-const shelf = [...onSale]
-  .sort((a, b) => (a.order as number) - (b.order as number))
-  .slice(0, 8)
+/**
+ * 货架八件：**不再按 order 升序取头八件**（第 96 轮 R14）。
+ *
+ * 旧写法 sort(order).slice(0,8) 实测取到的是 order 1–8，全部是饮料 ——
+ * 一屏货架摆出来全是水，而旁边文案写着「真实商品」；
+ * 同时那八张 mid 图合计 132.1KB，最大 28.0KB / 最小 10.9KB，体积全看目录顺序。
+ *
+ * 新顺序由 scripts/gen-exhibit-candidates.mjs 静态生成（浏览器读不到图体积，
+ * 与展台候选池同一个理由）：跨子类轮询 + 每类取最轻。
+ * 实测同样八件：132.1KB → 90.9KB（−31%），子类 1 种 → 8 种。
+ * 规则实现见 src/utils/shelf-selection.ts，两侧一致性由 tests/shelfSelection.test.js 守。
+ */
+const shelf = SHELF_ORDERS.map((order) => onSale.find((p) => p.order === order))
+  .filter((p): p is NonNullable<typeof p> => Boolean(p))
   .map((p) => ({ ...p, order: p.order as number, id: 'p_' + (p.order as number) }))
 
 const categoryNotes: Record<string, { subtitle: string; action: string }> = {

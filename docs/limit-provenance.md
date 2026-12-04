@@ -24,10 +24,10 @@
 
 | 文件 | 类型 | 值 | 来源类别 | 依据 |
 |---|---|---|---|---|
+| src/utils/shelf-selection.ts | 体积型 | 32 | product | 第 96 轮 R14：首页「今日货架」的 mid 图体积上限 32KB。取值依据＝展台池阈值 30KB 的同族口径（两者都是「首屏/近首屏图片不许太大」），放宽 2KB 是因为货架在第二屏之后（实测 top≈1832px，`loading=lazy` 使视口外的图根本不加载），可以容纳稍大一点的真实商品图。实测八件合计 90.9KB（旧做法按 order 取头八件为 132.1KB，−31%）；判据 `tests/shelfSelection.test.js` 的 S2/S4 双向核（逐件不超阈值 + 合计必须比老做法省） |
 | src/utils/assistant-rule.ts | 截断型 | 3 | product | 第 96 轮 R12：AI 导购的本地规则引擎 `suggest()` 取前 3 件在售商品做热销推荐，与后端 `functions/lib/dify.js` 的 `suggest()` **同值同口径**（后端也是 `products.slice(0, 3)`）；两侧一旦不等，演示模式与线上模式推荐的件数会不同，由 `tests/assistantRuleParity.test.js` 的 P2 逐条对账兜住 |
 | src/components/brand/MarketHero.tsx | 截断型 | 3 | product | 首页展台「今日三件」桌面档固定展示 3 件拍立得（v3 设计定式，exhibits 三档位 back/front/side）；随机池再大也只取前 3，档位类名只有三个 |
 | src/components/brand/MarketHero.tsx | 截断型 | 2 | product | 窄档（≤900px，与 CSS 藏第三件的断点同一个数）拍立得两件并排（三件在 320px 互相叠压被 reachability 闸判遮死，实测后收敛为 2）；随机池取前 2 与桌面同源。2026-10-26 第 91 轮把 JS 侧断点从 767 提到 900：旧写法在 768–900px 之间渲染三件而 CSS 只藏到 767 ⇒ 该区间第三件「存在但不可见」 |
-| src/pages/HomePage.tsx | 截断型 | 8 | product | 首页「今日货架」带一次摆 8 件 = 宽档一轨铺满、窄档两行四列的件数上限（1240px 容器 ÷ 140px 下限实测 8 列不横向溢出；**刻意不做横向滚动** —— reduced-motion 闸只纵向滚动，横滑内容会被判「靠位移露出、动画压制后停在视野外」，实测红过一次）。再多就退化成商品列表页的复刻而不是"头几件"；取数按 order 升序，不掺推荐算法 |
 | functions/_health.js | 截断型 | 7 | perf | 探活响应只回短版本串：slice(0,7) 取 git 短 SHA 长度，避免把完整 SHA 或异常长值塞进高频探活响应体 |
 | functions/lib/actions/ai.js | 分页 | 2000 | perf | aiAdvice 全量取近 N 单做规则兜底分析：2000 = 店内订单量级（实测存量 49 单）约 40 倍余量，取「一次拿完且不打爆行数配额」的上界 |
 | functions/lib/actions/ai.js | 截断型 | 40 | product | 匿名访客标识 pub-<ip 前 40> ：Dify 侧只需稳定不冲突，40 容得下 IPv6 全文且远小于 Dify 字段上限 |
