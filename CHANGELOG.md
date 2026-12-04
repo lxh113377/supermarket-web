@@ -1,5 +1,10 @@
 ## [未发布]
 
+- **第 96 轮 R20：无障碍做真浏览器穿行 —— 现状全干净，但判据面原本是空的（2026-12-04）**：此前本仓只有 `check-a11y-static` 一条静态度量（52 tsx / 3 条规则：img alt、input name、可点击语义），**顾客端 e2e 44 条里一条都没按过 Tab**。这轮用真浏览器逐条量了一遍。
+  **结论是现状比预期好**：首页 Tab 前 21 站每一站都是原生 `<a>`/`<button>`（无 div 兜底、无跳站）；九个路由结构审计**问题清单为空**（h1 齐全、无 alt 缺失、无无名按钮、无无标签输入、无重复 id）；skip-link 在五条路由上都「Tab 可到 → Enter 焦点真的进 `main-content`」。
+  **但判据面是空的**，所以产出两条：`tests/keyboardReachability.test.js` 3 腿（静态前提：路由清单与 `App.tsx` 逐一对应**防清单腐化成测空气**、每个页面组件都带 `id=main-content`、SkipLink 必须挂载）+ `tests/e2e/keyboard.spec.ts` 3 腿（真浏览器：Tab 第一下落 skip-link 且 Enter 焦点进 main、首页 Tab 12 站不出现 BODY 不落到非可交互元素、八个路由各有**唯一** h1）。负例演习：给 CartPage 去掉 `main-content`，R20-b 立刻判红并点名 `/cart -> CartPage`；还原后 9/9 复绿。
+  **两个假红都是我的量法错了，不是被测对象错了**（记进记忆卷）：① 同一 page 连续 goto 多个 hash 路由时 `waitForFunction` 读到**上一个页面**的 DOM，误报「`/#/shop` 没有 h1、主内容空」——单独跑该路由五次文本长度稳定 520，改每条路由开新 page 后全部正常；② 第一版断言直接查 `/#/` 是否出现在 App.tsx，而 App 里写的是 `path="/"`，改成按「路由 → 页面组件」对账才对。
+
 - **第 96 轮 R19：字体面量完确认到头了，但撞出一个白送的 0.0284 CLS（2026-12-04）**：按上轮方向查字体（首屏唯一没碰过的大块，51.7KB）。**结论是这块确实到头了**，三个看似能省的地方逐个查实都不能动：① serif-a 的 60 字形里只有 14 个在首屏（manifest 自己的 `firstScreenUnion` 就是这 14 个），其余是生成器 `pkg_a = (first | whole | safety) & cmap` **故意**塞进去的（`whole` 防下滚闪烁、`safety` 防数字标点 fallback），拆出去省 8.7KB 但换来回退时闪字体，且只占首屏 220KB 的 4%，ROI 不够；② Bricolage 40.4KB 只服务 15 个字符、实际用到 4 个字重，但改 4 个静态实例通常合计 48–60KB（**更大**），可变字体已是最优解；③ woff2 已压到底（再 br 一次反而从 11604B 变 11608B）。
   **查证过程中撞出一个真实缺陷**：给字体加人为延迟测 CLS 时，五次稳定读到 **0.0284**；`PerformanceObserver(layout-shift)` 点名来源 `A.skip-link`，`prev={width:390,height:24}` → `cur={width:0,height:0}`。追到根因是**注释与实现不一致**：`SkipLink.tsx` 注释早写着「隐藏方式用 clip-path + 1px（而不是 display:none / opacity:0）」，而 CSS 实际是 `position: fixed; top: -9999px` —— fixed 元素从"有尺寸"变"无尺寸"，Chrome 把它计进 CLS。
   按注释承诺的写法修复（`clip-path: inset(50%)` + 1px，聚焦时撤掉），**CLS 五次全 0**，无障碍功能实测完好（隐藏态 32×19 可聚焦、聚焦态 115×40 clip=none、Enter 焦点落 `main-content`）。
