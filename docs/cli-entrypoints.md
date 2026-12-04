@@ -75,6 +75,7 @@
 
 | 脚本 | 为什么还没有子进程夹具 |
 | --- | --- |
+| verify-scope-banner.mjs | 第 96 轮 R25 新增的覆盖边界横幅，挂在 `npm run verify` 链尾。它本身是纯读（读 package.json + ci.yml 后打印），但判它"跑过"需要**子进程里跑整条 verify 链**（因为它在链尾），单跑它并不能证明链尾接线正确 —— 而接线正确性已由 `tests/verifyScopeBanner.test.js` 的 R25-a 直接判（读 package.json 里 banner 是否在链尾）。夹具留给"链尾位置"这个面，不重复喂它一条空跑。 |
 | check-pr-has-tests.mjs | 要 `gh pr list`（网络+鉴权），且它是**看守型**：按头注设计永远 exit 0（骨架里实测 rc=0、1s，无开放 PR 时打"这不是通过，是空集"）⇒ 探针的 rc≠0 断言对它天然不成立。每轮 push main 时在 `dispatch.yml:44` 以真命令跑过（不在 PR job 里，本轮更正此行的旧说法） |
 | gen-api-doc.mjs | 每次运行**改写** `docs/API.md`（=受版本控制的产物），spawn 会弄脏工作树；漂移已由 `verify:contract` 双向对账兜住。本轮补 `requireJson`+结构校验：缺契约从裸栈 `node:fs:441` 改为 rc=2，实测骨架里不留 `docs/`。同族的 `api-response-contract.mjs --write` 也会改写基准，故只挂 `--write` 别名进登记面，其读侧（`verify:response`）已在 PROBED 里真跑 |
 | local-api-stub.mjs | 常驻 HTTP 服务：本轮在骨架里实测**真监听 :5182，`timeout 30` 才杀掉（rc=124）**。它由 `test:stub` 的 Playwright 链以真进程拉起（e2e 覆盖入口） |

@@ -60,9 +60,26 @@ const patch = (dir, rel, from, to) => {
   writeFileSync(p, out);
 };
 
+// 第 96 轮 R25 修：beforeAll 抛错时 afterAll 仍会执行，而 dir 还是 undefined
+// ⇒ rmSync(undefined) 抛 TypeError，把「夹具没建起来」这个真因盖成一条
+// 「path argument must be of type string」。实测 CI 上就是这样：
+//   FAIL tests/docConsistency.test.js
+//   TypeError: The "path" argument must be of type string... Received undefined
+//    ❯ tests/docConsistency.test.js:65:18  afterAll
+// 单跑该文件 6/6 通过，说明是并行/高负载下 makeFixture 里某个 cpSync 抛了。
+// 修法两条：① 夹具建不起来时把**真因**打出来，别让 afterAll 掩盖它；
+//           ② afterAll 只在 dir 真有值时才清理。
 let dir
-beforeAll(() => { dir = makeFixture(); });
-afterAll(() => { rmSync(dir, { recursive: true, force: true }); });
+beforeAll(() => {
+  try {
+    dir = makeFixture()
+  } catch (e) {
+    dir = undefined
+    // 让报错带上真因（哪个源文件没拷成），而不是留给 afterAll 的 TypeError
+    throw new Error('docConsistency 夹具建立失败（真因如下，不是 afterAll 的 TypeError）：' + String(e && e.stack ? e.stack : e))
+  }
+});
+afterAll(() => { if (dir) rmSync(dir, { recursive: true, force: true }); });
 
 describe('F 组：结构型数字的对照组', () => {
   it('真仓现状 ⇒ F 组全绿（表/索引/路由/体积预算都对得上）', () => {

@@ -1,6 +1,6 @@
 # 部署卡点交接清单（自动生成，勿手改）
 
-> 生成时：HEAD=bc015fd｜线上=1a836c3｜落后 122 个提交
+> 生成时：HEAD=fc9897f｜线上=1a836c3｜落后 124 个提交
 
 ## 一句话卡点
 
@@ -22,7 +22,7 @@ runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
 
 ## 为什么要尽快补
 
-线上落后 122 个提交，其中影响用户的不只是测试/判据：
+线上落后 124 个提交，其中影响用户的不只是测试/判据：
 
 | 提交 | 用户可感知的变化 |
 |---|---|
@@ -35,6 +35,7 @@ runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
 ## 实测原始清单
 
 ```
+39a550d fix(a11y): 修掉 R19 引入的 skip-link 回归，并写清 verify 不覆盖 visual
 03f262f fix(touch): 每页都有的返回按钮只有 36x36，抽成一个类统一外扩到 44
 2af211f fix(a11y): skip-link 注释与实现不一致，白送 0.0284 CLS
 dc5e7bf perf(home): 首屏复验 —— 量出 loading=lazy 在货架上本来就是无效的

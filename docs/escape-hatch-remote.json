@@ -1,7 +1,7 @@
 {
   "schema": "chaoshi-escape-hatch-remote-v1",
   "note": "`node scripts/check-escape-hatch-log.mjs --update-remote` 生成；联网取数（gh api），**永不进阻断链**（网络不通时它会把一次正常提交判红而本地无可自愈处置，户内规⑩）。判决面 = `.ci/contract.json` 的 `workflow` 字段（当前 CI）；别的 workflow 的红只作旁证印出、不进判决（C9 判覆盖：账本有而读数无 = 未覆盖，读数有而账本无 = 死读数；C10 判结论：判决面 RED 且无 `disposition.why` = 待处置）。",
-  "generatedUtc": "2026-12-04T04:04:54.089Z",
+  "generatedUtc": "2026-12-04T05:19:36.608Z",
   "scopeWorkflow": "CI",
   "repository": "https://github.com/lxh113377/supermarket-web.git",
   "rows": [
@@ -32,16 +32,10 @@
     {
       "id": "R#4",
       "head": "54963fe0730194b566945b3be2231ad4a16ea273",
-      "state": "RED",
+      "state": "UNVERIFIED",
       "ok": false,
-      "unverified": false,
-      "scope": "CI",
-      "failingRuns": [
-        "CI"
-      ],
-      "cancelledRuns": 0,
-      "sideRed": [],
-      "detail": "#4 head=54963fe branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "unverified": true,
+      "detail": "#4 head=54963fe ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过",
       "disposition": {
         "why": "run 36770177369 的 build-and-test 红在 Test (vitest, with v8 coverage)；基座判红时修复推不上去，故绕过。治本提交 9f19bef 只做落账，随后 CI 在 37670886613 之前的下一次成功 run 回绿。",
         "until": ""
@@ -200,10 +194,16 @@
     {
       "id": "R#15",
       "head": "27fdfebfe8ba154fadcfb82f855ee49c7df01f4f",
-      "state": "UNVERIFIED",
+      "state": "RED",
       "ok": false,
-      "unverified": true,
-      "detail": "#15 head=27fdfeb ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过",
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#15 head=27fdfeb branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
       "disposition": {
         "why": "run 37661212505 的 build-and-test 红在 Line-ending purity gate (npm run verify:eol)；glTF 资产缺 .gitattributes 的 binary 声明。治本提交 cf23d78 把 binary 声明与资产同笔落地。",
         "until": ""
@@ -350,10 +350,14 @@
     {
       "id": "R#26",
       "head": "ddd6de09dde00c4fc0f27c13269de67a6d715d39",
-      "state": "UNVERIFIED",
-      "ok": false,
-      "unverified": true,
-      "detail": "#26 head=ddd6de0 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
+      "state": "GREEN",
+      "ok": true,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#26 head=ddd6de0 branch=main｜判决面「CI」1 条：success 1／failure 0／cancelled 0／未结束 0"
     },
     {
       "id": "R#27",
@@ -410,10 +414,14 @@
     {
       "id": "R#31",
       "head": "4fdb4c91c965230faaa1be9ce92b6a3c582976ac",
-      "state": "UNVERIFIED",
-      "ok": false,
-      "unverified": true,
-      "detail": "#31 head=4fdb4c9 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
+      "state": "GREEN",
+      "ok": true,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#31 head=4fdb4c9 branch=HEAD｜判决面「CI」1 条：success 1／failure 0／cancelled 0／未结束 0"
     },
     {
       "id": "R#32",
@@ -602,10 +610,14 @@
     {
       "id": "R#46",
       "head": "eb281069f578badebb475a54c476b5e8fb067b65",
-      "state": "UNVERIFIED",
-      "ok": false,
-      "unverified": true,
-      "detail": "#46 head=eb28106 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
+      "state": "GREEN",
+      "ok": true,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#46 head=eb28106 branch=HEAD｜判决面「CI」1 条：success 1／failure 0／cancelled 0／未结束 0"
     },
     {
       "id": "R#47",
@@ -1462,16 +1474,10 @@
     {
       "id": "R#106",
       "head": "a0098350b1c33309d3c71b73e6b47d3a080eceb1",
-      "state": "CANCELLED",
+      "state": "UNVERIFIED",
       "ok": false,
       "unverified": true,
-      "scope": "CI",
-      "failingRuns": [],
-      "cancelledRuns": 1,
-      "sideRed": [
-        "CI Deep Gates"
-      ],
-      "detail": "#106 head=a009835 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账｜旁证（非判决面）：CI Deep Gates 红 1 条 —— 与「CI 有没有绿」无关，不计入判决"
+      "detail": "#106 head=a009835 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
     },
     {
       "id": "R#107",
@@ -1669,10 +1675,14 @@
     {
       "id": "R#119",
       "head": "786d81aa6bd283ec521bd5bfd2d2edb21e11d374",
-      "state": "UNVERIFIED",
+      "state": "CANCELLED",
       "ok": false,
       "unverified": true,
-      "detail": "#119 head=786d81a ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#119 head=786d81a branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
     },
     {
       "id": "R#120",
@@ -1719,10 +1729,14 @@
     {
       "id": "R#123",
       "head": "2d8316a8aed8e6dab5dc2bc1ba7eb400bf713d23",
-      "state": "UNVERIFIED",
+      "state": "CANCELLED",
       "ok": false,
       "unverified": true,
-      "detail": "#123 head=2d8316a ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#123 head=2d8316a branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
     },
     {
       "id": "R#124",
@@ -1965,16 +1979,10 @@
     {
       "id": "R#140",
       "head": "24256bfd45457cc722c2a8f2228675ffed5b66e7",
-      "state": "RED",
+      "state": "UNVERIFIED",
       "ok": false,
-      "unverified": false,
-      "scope": "CI",
-      "failingRuns": [
-        "CI"
-      ],
-      "cancelledRuns": 0,
-      "sideRed": [],
-      "detail": "#140 head=24256bf branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "unverified": true,
+      "detail": "#140 head=24256bf ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过",
       "disposition": {
         "why": "run 46709523670 的判决面 CI 记 failure（第 95 轮架构对账那笔）；该笔绕过理由是补 docs/ARCHITECTURE.md 与判据 F 组，绕过后由 run 46834070934 之后的提交链把判据面补齐。复算：gh run view 46709523670 --json jobs。",
         "until": ""
@@ -1983,28 +1991,18 @@
     {
       "id": "R#141",
       "head": "5b0361a0d056253e0575b475c3835c20ae4c332e",
-      "state": "CANCELLED",
+      "state": "UNVERIFIED",
       "ok": false,
       "unverified": true,
-      "scope": "CI",
-      "failingRuns": [],
-      "cancelledRuns": 1,
-      "sideRed": [],
-      "detail": "#141 head=5b0361a branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+      "detail": "#141 head=5b0361a ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
     },
     {
       "id": "R#142",
       "head": "57e5c12e988277ef649cf5e237c83a206fccbfce",
-      "state": "CANCELLED",
+      "state": "UNVERIFIED",
       "ok": false,
       "unverified": true,
-      "scope": "CI",
-      "failingRuns": [],
-      "cancelledRuns": 1,
-      "sideRed": [
-        "CI Deep Gates"
-      ],
-      "detail": "#142 head=57e5c12 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账｜旁证（非判决面）：CI Deep Gates 红 1 条 —— 与「CI 有没有绿」无关，不计入判决"
+      "detail": "#142 head=57e5c12 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
     },
     {
       "id": "R#143",
@@ -2447,10 +2445,16 @@
     {
       "id": "R#169",
       "head": "72375e945313d1fda22346dce2e8ca5c69e825f5",
-      "state": "UNVERIFIED",
+      "state": "RED",
       "ok": false,
-      "unverified": true,
-      "detail": "#169 head=72375e9 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过",
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#169 head=72375e9 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
       "disposition": {
         "why": "run 47149641330：gates / browser-install / e2e / e2e-cloud-stub / visual 五 job 全 success，唯一红是 deploy = 仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据）。本笔只落治理账（逃生门 1 行），绕过的正是这个不可自愈的红；复算：gh run view 47149641330 --json jobs。",
         "until": ""
@@ -3161,6 +3165,98 @@
         "why": "`gh run list --workflow dispatch.yml` 实测该 head 的 dispatch（github.io 部署）**success**，head 就是当前 main。而 `gh run list --json name` 显示 CI 在该 head 上**没有对应 run**（R22 的 CI run 尚未产生）。故本项判为「部署通道已成功、CI 尚未跑」，不是失败。",
         "until": "2026-12-31"
       }
+    },
+    {
+      "id": "R#219",
+      "head": "3942790f76d96f34f7585aa6cfbe88f5697f7814",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#219 head=3942790 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#220",
+      "head": "77b1b5074922660456ffb04864e9e8986ae6347f",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#220 head=77b1b50 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#221",
+      "head": "7c51c0b865f00655431c570f9150aeb31169cb1e",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [
+        "CI Deep Gates"
+      ],
+      "detail": "#221 head=7c51c0b branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账｜旁证（非判决面）：CI Deep Gates 红 1 条 —— 与「CI 有没有绿」无关，不计入判决"
+    },
+    {
+      "id": "R#222",
+      "head": "37873b72225ed19edba59531e6d6fc3471811860",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#222 head=37873b7 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#223",
+      "head": "bc015fda85e160a267d86b6f5521d7ff6a54ddac",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#223 head=bc015fd branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "`gh run view 47267001606 --json jobs` 实测失败 job=visual + e2e-cloud-stub。visual 的失败 step 逐字为 `Run visual & a11y assertions`，日志显示 **20 failed**，全部来自 `tests/e2e-visual/skip-link.spec.ts:101`「未聚焦时 skip link 不许占视口」——**这正是 R24 已修掉的那个回归**（本 head `bc015fd` 是 R23 的提交，早于 R24 的修复）。e2e-cloud-stub 那次是 `Install Chromium` 步骤失败（仓库自带 2 次重试仍未成，属 CI 环境偶发）。本机 R24 复跑 visual 全套 **225 passed**，故本条为历史快照，非现存缺陷。",
+        "until": "2026-12-31"
+      }
+    },
+    {
+      "id": "R#224",
+      "head": "39a550d2ea3f0aaf7ba6a1b1f518c49105f2a8db",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#224 head=39a550d branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#225",
+      "head": "fc9897fb2b0414505277c8353af35e3f18520c39",
+      "state": "PENDING",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#225 head=fc9897f branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 0／未结束 1"
     }
   ]
 }
