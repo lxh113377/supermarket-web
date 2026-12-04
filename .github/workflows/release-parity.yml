@@ -32,8 +32,19 @@ jobs:
   parity:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # CI 没成功时两端本就可能不一致，此时报警会淹掉真信号，故只在绿后核
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # 第 96 轮 R22 修：**原条件让本判据永远不跑**。
+    #
+    # 原写法是 workflow_run.conclusion == 'success'，理由是「CI 没绿时两端本就可能不一致，
+    # 报警会淹掉真信号」。这个理由本身对，但它漏了一个结构事实：
+    # CI 的 deploy job 自 2026-11-30 起因 CLOUDFLARE_API_TOKEN 权限失效而**恒失败**
+    # （实测 Authentication error [code: 10000]），于是 CI 的 conclusion 永远不是 success
+    # ⇒ 本 workflow 恒 skipped。实测最近五次运行：**全部 skipped，一次都没真跑过**。
+    #
+    # 一个永远不执行的判据比没有判据更糟：它让人以为"两站一致性有人管"。
+    # 改成「CI 跑完就核，不论红绿」——因为本判据要回答的问题是
+    # 「两个托管目标是不是同一批产物」，这与 CI 的其它 job 红不红**无关**。
+    # 若 CI 红了导致产物没更新，本判据会如实报两端不一致，那正是它该报的。
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled'
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

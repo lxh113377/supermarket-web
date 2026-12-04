@@ -236,8 +236,26 @@ describe('关键 step 存在性（改名即红，防"门禁静默消失"）', ()
     expect(have).toContain('Verify two-end release parity')
     expect(rp).toContain("workflows: ['CI']")
     expect(rp).toContain('types: [completed]')
-    // 只有 CI 绿才核，否则两端本就可能不同批，报警会淹掉真信号
-    expect(rp).toContain("github.event.workflow_run.conclusion == 'success'")
+    // 第 96 轮 R22 修：这里原本断言 conclusion == 'success'，理由是
+    // 「只有 CI 绿才核，否则两端本就可能不同批，报警会淹掉真信号」。
+    //
+    // 那个理由本身没错，但它漏了一个更硬的结构事实：CI 的 deploy job 自 2026-11-30 起
+    // 因 CLOUDFLARE_API_TOKEN 权限失效而**恒失败** ⇒ CI 的 conclusion 永远不是 success
+    // ⇒ 本 workflow 恒 skipped。实测最近五次运行：**全部 skipped，一次都没真跑过**。
+    //
+    // 一个永远不执行的判据比没有判据更糟：它让人以为两站一致性有人管。
+    // 而手动跑一次 verify:parity 立刻暴露真相：
+    //   pages.dev  指纹 sm-v1796051765517  bundle=index-YVqgQwkd.js
+    //   github.io  指纹 sm-v1796355875955  bundle=index-BaNmJ0L0.js
+    //   相差 5069 分钟（84 小时）=> 半发布，pages.dev 落后近 4 天。
+    //
+    // 所以判据改成「CI 跑完就核，不论红绿」——本判据要回答的问题是
+    // 「两个托管目标是不是同一批产物」，这与 CI 其它 job 红不红**无关**。
+    // 若 CI 红了导致产物没更新，本判据会如实报两端不一致，那正是它该报的。
+    //
+    // 两条一起守：① 不许要求 == 'success'（会锁死）；② 必须排除 cancelled（取消的运行没有产物）。
+    expect(rp, 'condition 又要求 conclusion == success ⇒ CI deploy 恒失败时本判据永远不跑').not.toContain("github.event.workflow_run.conclusion == 'success'")
+    expect(rp, '没有排除 cancelled ⇒ 被取消的运行也会触发核对，制造噪声').toContain("conclusion != 'cancelled'")
     // 基线取发布提交的时刻，而不是"本步开始时刻"——后者会把上一批构建误判成已刷新
     expect(rp).toContain('--format=%ct')
     expect(rp).toContain('PARITY_AFTER_TS:')
