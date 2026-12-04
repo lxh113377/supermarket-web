@@ -1,5 +1,13 @@
 ## [未发布]
 
+- **第 96 轮 R18：首屏复验 —— 量出 `loading=lazy` 在货架上本来就是无效的（2026-12-04）**：这十几轮都在加判据和测试，代码量涨了，回来验证首屏。本机六次采样 **FCP 中位 496ms / 220KB**（R6 是 676ms、R14 是 580ms，抖动也从 3 倍收到 452–532ms）。但同一轮查实：**本机数字不代表用户所见**。
+  两个环境实测：`supermarket-web.pages.dev` 的 HTML 是 144611B 且含 142076B 内联 CSS、无 lazy 拆分 ⇒ 它跑的是 **R7 之前的旧版本**（deploy 卡在 U-96-1）；`lxh113377.github.io`（老大实际在用那份）已有 boot-shell + lazy 拆分。量它：**FCP 3984ms / 370KB**，对比本机 **1.7 倍流量、8 倍 FCP**。
+  两个差异逐个查实：**① Script 1.5 倍**来自平台编码差异（github.io `gzip` vs Cloudflare `br`），不是代码问题，不再当优化目标；**② Image 3 倍**是真问题。
+  同一份 dist、同一 Chromium、同 viewport/DPR 做 A/B：**localhost 货架 8 张只加载 2 张，github.io 加载 8 张**，而两者的 `loading` 属性都是 `lazy`、几何位置完全一样。根因是几何不是网络：货架首个 `top=1857px`、视口高 844px ⇒ 距视口底部 **1013px**，而 Chromium 的 lazy 预取阈值是 **1250px** ⇒ 8 张全在窗口内，`loading=lazy` **推迟不了它们**。**localhost 的 2 张是反常，github.io 的 8 张才是真实用户所见。**
+  改法：货架图补 `fetchPriority="low"`（不改画质、不改加载数量，只把这 8 张从首屏带宽竞争里挪开），保留 `loading="lazy"`（对更矮的视口仍有效）。实测确认 `fetchPriority` 进了构建产物 `HomePage-*.js`、DOM 上 `getAttribute('fetchpriority')` 返回 `low`。**测量边界如实记下**：`PerformanceResourceTiming.fetchPriority` 在当前 Chrome 读不到，不假装量到了。
+  新增 `tests/firstPaintImagePriority.test.js` 3 腿：R18-a 货架图必须带 low、R18-b 不许为了加 priority 把 lazy 删掉、R18-c **反向**（展台图是首屏 LCP 主角，**不许**带 low —— 压它等于主动拖慢 LCP）。负例演习：删掉那行 R18-a 立刻判红，还原后 3/3 复绿。
+  **明确不做的两件事**（都记进记忆卷待议）：货架图改走 `sm` 档约省 45KB，但 DPR3 下 164px 显示位需 ~492px 物理像素 ⇒ 会模糊；件数 8→6 会破坏窄档两行四列的栅格。**两条都要动画质或设计，不是免费优化。**
+
 - **第 96 轮 R17：判据同类审计 + 补两个无测试的公共 hook（2026-12-04）**：R16 立的「锚用错了」闸让人想问：判据体系里还有没有别的「自以为在守」？这轮做了一次系统抽查。
   **抽查结论比预期好**：`check-a11y-static` 自报 52 个 tsx（盘上实测正好 52）、`check-logging` 自报 functions 27 件（实测正好 27）；三个高频判据做了真实变异测试且全部有牙齿 —— `check-csp-static`（删掉 CSP meta ⇒ 判红并点名「没找到 CSP meta」）、`check-anim-props`（注入 `left` 关键帧 ⇒ 判红并给出「改用 transform + opacity」）、`check-action-authz`（在 backend 里加一条未登记的写路由 ⇒ B2+B8b 双红，报「漏登=只读密钥可执行」）。
   **真正的缺口在判据之外**：`src/hooks`（7 件）与 `src/utils`（14 件）共 21 个文件、约 50KB，**没有任何 check-* 判据专门管它们**。逐个核单测：19 件已有覆盖，**2 件没有** —— `useMediaQuery`（1058B）与 `useProducts`（1205B），都是多调用点共用的公共件。

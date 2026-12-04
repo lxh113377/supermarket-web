@@ -111,7 +111,18 @@ export default function HomePage() {
                 <span className="home-shelf-photo">
                   {/* R6：此前与展台图同一个病 —— 写死 sm/400w、没有中档，
                       DPR3 手机上直接从 400w 跨到 800w。改走 productSrcSet（按磁盘真宽 +
-                      520w 中档），sizes 与实测展示位对齐（窄档约 164px ≈ 42vw）。 */}
+                      520w 中档），sizes 与实测展示位对齐（窄档约 164px ≈ 42vw）。
+
+                      R18：**loading=lazy 在这里是无效的**，别再指望它。
+                      实测几何：货架首个条目 top=1857px、视口高 844px ⇒ 距视口底部 1013px，
+                      而 Chromium 的 lazy 预取阈值是 1250px ⇒ 8 张全在窗口内，一律立刻请求。
+                      同一份 dist 的 A/B 最能说明问题（同一 Chromium、同 viewport/DPR）：
+                        localhost（br，极快）  8 张 → 只加载 2 张
+                        github.io（gzip，真实） 8 张 → 加载 8 张
+                      **github.io 那 8 张才是真实用户所见**，localhost 的 2 张是反常。
+                      所以保留 lazy（对更矮的视口仍有效），但补 fetchpriority="low"：
+                      它不改画质、不改变加载数量，只把这 8 张从首屏资源的带宽竞争里挪开。
+                      实测依据见 memory/07-next-steps.part279.md。 */}
                   <img
                     src={productThumbUrl(p.order) as string}
                     srcSet={productSrcSet(p.order)}
@@ -119,6 +130,7 @@ export default function HomePage() {
                     width={400}
                     height={400}
                     loading="lazy"
+                    fetchPriority="low"
                     decoding="async"
                     alt={p.name + ' 商品摄影'}
                   />
