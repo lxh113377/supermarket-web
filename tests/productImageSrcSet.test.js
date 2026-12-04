@@ -115,3 +115,46 @@ describe('srcset 宽度描述符 ⇄ 磁盘真实宽度', () => {
     expect(midTotal / fullTotal, '中档合计没有明显小于原图 ⇒ 这档白加了').toBeLessThan(0.65)
   })
 })
+
+// ── 第 96 轮 R32 补：mid 档与 800w 档也必须对账 ────────────────────────────
+// W1~W3 只对账了 sm/（320 vs 400），而 srcset 还声明了 mid=520w 与根=800w。
+// 那两档此前**一条判据都没有**：若生成脚本改了参数（比如 mid 压到 400px），
+// 描述符就变成谎话，浏览器按 520 选图实际拿到 400 => 放大变糊，且没人会知道。
+// 实测现状（R32）：mid/ 72 件全 520px、根 72 件全 800px —— 描述符属实，
+// 所以要立判据守住它「继续属实」。
+
+describe('srcset 后两档 ⇄ 磁盘真实宽度（R32）', () => {
+  it('W4 mid/ 每张都必须是 520px（否则 srcset 的 520w 是谎话）', () => {
+    const dir = join(ROOT, 'public', 'images', 'mid')
+    const files = readdirSync(dir).filter((f) => f.endsWith('.webp'))
+    expect(files.length, 'mid/ 里一张图都没有 ⇒ 零分母不得判绿').toBeGreaterThan(0)
+    const bad = []
+    for (const f of files) {
+      const w = webpWidth(readFileSync(join(dir, f)))
+      if (w !== 520) bad.push(f + '=' + w)
+    }
+    expect(bad, '这些 mid 图的真实宽度不是 520px ⇒ 描述符在撒谎：' + bad.join(', ')).toEqual([])
+  })
+
+  it('W5 根目录每张都必须是 800px（否则 srcset 的 800w 是谎话）', () => {
+    const dir = join(ROOT, 'public', 'images')
+    const files = readdirSync(dir).filter((f) => f.endsWith('.webp'))
+    expect(files.length, '根目录一张图都没有 ⇒ 零分母不得判绿').toBeGreaterThan(0)
+    const bad = []
+    for (const f of files) {
+      const w = webpWidth(readFileSync(join(dir, f)))
+      if (w !== 800) bad.push(f + '=' + w)
+    }
+    expect(bad, '这些原图的真实宽度不是 800px ⇒ 描述符在撒谎：' + bad.join(', ')).toEqual([])
+  })
+
+  it('W6 测量陷阱必须留在注释里（防下一个人再用 naturalWidth 判糊不糊）', () => {
+    const src = readFileSync(join(ROOT, 'src', 'utils', 'images.ts'), 'utf8')
+    // R31 我用 img.naturalWidth 判「DPR3 下 163px 被放大 3 倍 => 糊」，那是假结论：
+    // Chrome 对 srcset 宽度候选返回**密度校正后**的 naturalWidth（520 / 3.19 = 163）。
+    // 这条注释是唯一挡住重犯的东西，所以给它立个判据。
+    expect(src, 'images.ts 里的「测量陷阱」段被删了 ⇒ 下一个人还会用 naturalWidth 判糊').toContain('测量陷阱')
+    expect(src, '注释里必须点名 naturalWidth 是密度校正值').toMatch(/naturalWidth[\s\S]{0,120}密度校正/)
+    expect(src, '注释里必须留下三档实测结论（DPR1/2 -> sm，DPR3 -> mid）').toMatch(/DPR3\s*->\s*mid/)
+  })
+})

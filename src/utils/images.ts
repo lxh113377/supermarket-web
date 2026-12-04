@@ -37,6 +37,18 @@ export function productThumbUrl(order?: number | string | null): string | null {
  * 档位由 scripts/shrink-exhibit-images.py 压制时决定；宽度声明 ⇄ 磁盘真实宽度
  * 的双向对账在 tests/productImageSrcSet.test.js（漏登记会判红 —— 刻意如此，
  * srcset 描述符写错比不写更糟）。
+ *
+ * ⚠️ 测量陷阱（第 96 轮 R31/R32 实测，别再踩）：
+ * 对 srcset 的宽度描述符候选，Chrome 的 `img.naturalWidth` **返回的是密度校正后的值**，
+ * 不是文件真实像素宽。实测同一条 URL：
+ *   /images/mid/9.webp  独立 new Image() 加载 => 520px（真值）
+ *   页面内 img.naturalWidth        => 163px（520 / 3.19，按 DPR3 与 sizes 折算）
+ * 于是「DPR3 下 naturalWidth 只有 163 ⇒ 图被放大了 3 倍 ⇒ 糊」是一个**假结论**。
+ * 真相要用「选中了哪个档」来判：实测（serviceWorkers:'block'，390x844）
+ *   DPR1 -> sm/400w（槽位 172，400 ≥ 172）
+ *   DPR2 -> sm/400w（槽位 172，需 344，400 ≥ 344）
+ *   DPR3 -> mid/520w（槽位 172，需 516，520 ≥ 516）
+ * 三档都对。判断图片清晰度请看 currentSrc 的档位与 sizes，**不要看 naturalWidth**。
  */
 const SHRUNK_320 = new Set<number>([
   5, 19, 20, 26, 29, 30, 31, 32, 34, 38,
