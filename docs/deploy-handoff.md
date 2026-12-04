@@ -1,6 +1,6 @@
 # 部署卡点交接清单（自动生成，勿手改）
 
-> 生成时：HEAD=fef8d13｜线上=1a836c3｜落后 109 个提交
+> 生成时：HEAD=aaea920｜线上=1a836c3｜落后 111 个提交
 
 ## 一句话卡点
 
@@ -14,11 +14,11 @@ runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
 2. 给它补 Account:Cloudflare Pages:Edit 权限（保留现有 Account Analytics:Read）；
 3. GitHub 仓库 Settings → Secrets → Actions → 用补全权限后的 token 更新 CLOUDFLARE_API_TOKEN；
 4. 在 Actions 手动重跑最新 CI 的 deploy job（或直接 push 一笔空提交触发）；
-5. 验证：curl -s https://supermarket-web.pages.dev/_health 回的 deploy 字段应变成 fef8d13。
+5. 验证：curl -s https://supermarket-web.pages.dev/_health 回的 deploy 字段应变成 aaea920。
 
 ## 为什么要尽快补
 
-线上落后 109 个提交，其中影响用户的不只是测试/判据：
+线上落后 111 个提交，其中影响用户的不只是测试/判据：
 
 | 提交 | 用户可感知的变化 |
 |---|---|
@@ -31,6 +31,7 @@ runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
 ## 实测原始清单
 
 ```
+dc5e7bf perf(home): 首屏复验 —— 量出 loading=lazy 在货架上本来就是无效的
 40bbc22 fix(gate): 上限判据看不见 17 条后端硬约束（CONST_RE 结构性缺陷）
 ff4324c fix(home): 今日货架内容单一 + 体积失控（同一个根因）
 235de51 feat(assistant): 补顾客端 2 个 e2e 面 + 修导购在演示模式完全不可用

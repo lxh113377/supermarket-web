@@ -272,13 +272,35 @@ a { color: inherit; }
 
 ::selection { background: rgb(var(--t-brand-500)); color: rgb(var(--t-espresso-950)); }
 
+/* skip-link 的隐藏方式（第 96 轮 R19 修）。
+ *
+ * 一手动因：组件注释早就写着「隐藏方式用 clip-path + 1px（而不是 display:none / opacity:0）」，
+ * 但 CSS 实际写的是 `top: -9999px` —— **注释与实现不一致**，而且那个写法有代价：
+ *
+ *   PerformanceObserver(layout-shift) 实测（390x844 DPR3，五次稳定复现）：
+ *     t=770ms  v=0.0284  node=A.skip-link
+ *     prev={width:390,height:24,top:0}  ->  cur={width:0,height:0,top:0}
+ *
+ * 也就是说 React 挂载完成后这个 fixed 元素从"有尺寸"变成"无尺寸"，
+ * Chrome 把它计进 CLS。0.0284 在 good 阈值（<0.1）内，但它是白送的偏移，
+ * 而且 fixed 元素本来就不该参与布局——**改成注释里承诺的那套写法**，偏移归零。
+ *
+ * clip-path: inset(50%) + 1px 尺寸是 WAI 推荐的无障碍隐藏法：
+ * 元素仍在无障碍树里（可 Tab 到、读屏能读），但视觉上不可见且不占布局。
+ * 不用 display:none（拿不到焦点）、不用 opacity:0（读屏可能跳过）。 */
 .skip-link {
-  position: fixed; top: -9999px; left: 0; z-index: 200;
+  position: fixed; top: 0.75rem; left: 0.75rem; z-index: 200;
+  width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
   padding: 0.6rem 1rem; border-radius: 0.5rem;
   background: rgb(var(--t-brand-500)); color: rgb(var(--t-espresso-950));
-  font-size: 0.875rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+  font-size: 0.875rem; font-weight: 600; text-decoration: none;
 }
-.skip-link:focus-visible { top: 0.75rem; left: 0.75rem; }
+/* 聚焦时解除隐藏：尺寸复原，clip-path 撤掉 */
+.skip-link:focus-visible {
+  width: auto; height: auto; overflow: visible;
+  clip-path: none; white-space: normal;
+}
 
 .safe-offset-bottom { bottom: calc(env(safe-area-inset-bottom) + 1.25rem); }
 .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 1rem); }

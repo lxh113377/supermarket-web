@@ -1,5 +1,11 @@
 ## [未发布]
 
+- **第 96 轮 R19：字体面量完确认到头了，但撞出一个白送的 0.0284 CLS（2026-12-04）**：按上轮方向查字体（首屏唯一没碰过的大块，51.7KB）。**结论是这块确实到头了**，三个看似能省的地方逐个查实都不能动：① serif-a 的 60 字形里只有 14 个在首屏（manifest 自己的 `firstScreenUnion` 就是这 14 个），其余是生成器 `pkg_a = (first | whole | safety) & cmap` **故意**塞进去的（`whole` 防下滚闪烁、`safety` 防数字标点 fallback），拆出去省 8.7KB 但换来回退时闪字体，且只占首屏 220KB 的 4%，ROI 不够；② Bricolage 40.4KB 只服务 15 个字符、实际用到 4 个字重，但改 4 个静态实例通常合计 48–60KB（**更大**），可变字体已是最优解；③ woff2 已压到底（再 br 一次反而从 11604B 变 11608B）。
+  **查证过程中撞出一个真实缺陷**：给字体加人为延迟测 CLS 时，五次稳定读到 **0.0284**；`PerformanceObserver(layout-shift)` 点名来源 `A.skip-link`，`prev={width:390,height:24}` → `cur={width:0,height:0}`。追到根因是**注释与实现不一致**：`SkipLink.tsx` 注释早写着「隐藏方式用 clip-path + 1px（而不是 display:none / opacity:0）」，而 CSS 实际是 `position: fixed; top: -9999px` —— fixed 元素从"有尺寸"变"无尺寸"，Chrome 把它计进 CLS。
+  按注释承诺的写法修复（`clip-path: inset(50%)` + 1px，聚焦时撤掉），**CLS 五次全 0**，无障碍功能实测完好（隐藏态 32×19 可聚焦、聚焦态 115×40 clip=none、Enter 焦点落 `main-content`）。
+  新增 `tests/skipLinkNoCls.test.js` 4 腿：不许用负偏移（且必须用 clip-path）、不许用 `display:none`/`opacity:0`（会让键盘用户拿不到焦点）、聚焦时必须撤掉 clip-path、**组件注释与实现不许再各说各的**。负例演习：改回 `top:-9999px` R19-a 与 R19-d 立刻判红，还原后 4/4 复绿。
+  **一处自我纠正记进记忆卷**：我一度以为是字体改动引入了 CLS（改后从 0 变 0.0284）并准备回退，**回退后仍然 0.0284** —— 那个 CLS 一直存在，只是之前的探针没捕获到。差点把「发现了既有缺陷」误判成「我引入了缺陷」。
+
 - **第 96 轮 R18：首屏复验 —— 量出 `loading=lazy` 在货架上本来就是无效的（2026-12-04）**：这十几轮都在加判据和测试，代码量涨了，回来验证首屏。本机六次采样 **FCP 中位 496ms / 220KB**（R6 是 676ms、R14 是 580ms，抖动也从 3 倍收到 452–532ms）。但同一轮查实：**本机数字不代表用户所见**。
   两个环境实测：`supermarket-web.pages.dev` 的 HTML 是 144611B 且含 142076B 内联 CSS、无 lazy 拆分 ⇒ 它跑的是 **R7 之前的旧版本**（deploy 卡在 U-96-1）；`lxh113377.github.io`（老大实际在用那份）已有 boot-shell + lazy 拆分。量它：**FCP 3984ms / 370KB**，对比本机 **1.7 倍流量、8 倍 FCP**。
   两个差异逐个查实：**① Script 1.5 倍**来自平台编码差异（github.io `gzip` vs Cloudflare `br`），不是代码问题，不再当优化目标；**② Image 3 倍**是真问题。
