@@ -324,6 +324,61 @@ img { max-width: 100%; display: block; -webkit-touch-callout: none; }
 @layer components {
   /* 触控目标扩展：视觉不变，命中区外扩到 44px */
   .tap-44 { position: relative; }
+
+  /* 面包屑文字链（第 96 轮 R21）：视觉保持 12px 小字，但命中区外扩到 44px。
+   *
+   * 一手动因：真实 hit-test 实测（hasTouch+isMobile，390x844 DPR3），
+   * 商品详情页的面包屑「首页 / 食品 / 零食」命中区只有 25x16 ——
+   * 拇指根本点不准。它与顶栏返回按钮不同：那是圆形图标按钮，这是横向文字链，
+   * 视觉尺寸是排版定式（12px 小字、行内贴着），**不能为了触控把它撑大**。
+   *
+   * 做法与 .tap-44 同族：::after 外扩，不占布局不改视觉。
+   * 扩 14px 是因为 16px 高要拉到 44px；横向也扩，让相邻两段之间有真实间隙
+   * （gap-1.5 = 6px，各扩 14px 会互相重叠 —— 所以只扩纵向，横向留原样，
+   *  靠 6px gap 分隔。重叠会导致点到「首页」却命中「食品」，比小更糟）。 */
+  .crumb-44 { position: relative; }
+  .crumb-44::after {
+    content: '';
+    position: absolute;
+    /* 上下各扩 14px：16px 行高 -> 44px。横向不扩（相邻两段 gap-1.5=6px，
+       横向也扩会互相重叠，导致点「首页」命中「食品」，比小更糟）。 */
+    top: -14px;
+    bottom: -14px;
+    left: 0;
+    right: 0;
+  }
+
+  /* 圆形图标按钮（返回 / 关闭）：视觉 32-36px，但**命中区必须到 44px**（第 96 轮 R21）。
+   *
+   * 一手动因：真实 hit-test 实测（hasTouch + isMobile，390x844 DPR3），
+   * 每页顶栏的「返回」只有 36x36，助手页更小（32x32）。Apple HIG 是 44pt、
+   * Material 是 48dp —— 36px 在 DPR3 上仅 108 物理像素，拇指很容易点空。
+   *
+   * 为什么抽成类而不是逐处改：这个按钮在 9 个页面各写一遍
+   * （AssistantPage / CartPage / CategoryPage / CustomerPage / OrderConfirmPage /
+   *  OrderQueryPage / PaymentPage / ProductDetailPage / ServiceFormPage），
+   * 写法还在 w-8 h-8 与 w-9 h-9 之间摇摆。同一件事散在 9 处 = 迟早漏。
+   * 一处定义，改这里全部生效；判据见 tests/touchTarget.test.js。
+   *
+   * 用 ::after 外扩而不是把视觉做大：按钮的视觉尺寸是设计定式（顶栏对齐），
+   * 不能为了触控去改版面。::after 不占布局、不改变视觉，只扩命中区。 */
+  .icon-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+  }
+  .icon-btn::after {
+    content: '';
+    position: absolute;
+    /* 向外扩多少由 --icon-btn-pad 单点决定，不在 inset 里算百分比
+       （百分比 inset 依赖包含块尺寸，32px 与 36px 两种视觉盒会算出不同结果，不可验）。
+       默认 4px：够把 36px 拉到 44px。视觉 32px 的按钮请同时加 icon-btn-sm。 */
+    inset: calc(-1 * var(--icon-btn-pad, 4px));
+  }
+  /* 视觉 32px 的按钮（助手页）：扩 6px 才能到 44px */
+  .icon-btn-sm { --icon-btn-pad: 6px; }
   .tap-44::after {
     content: '';
     position: absolute;

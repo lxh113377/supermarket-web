@@ -124,7 +124,7 @@ export default function AssistantPage() {
         <button
           onClick={() => navigate(-1)}
           aria-label="返回"
-          className="w-8 h-8 rounded-full flex items-center justify-center text-stone-500 hover:text-stone-700 hover:bg-gray-100 transition duration-200 active:scale-90"
+          className="w-8 h-8 icon-btn icon-btn-sm text-stone-500 hover:text-stone-700 hover:bg-gray-100 transition duration-200 active:scale-90"
         >
           ←
         </button>

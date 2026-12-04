@@ -61,7 +61,7 @@ export default function CategoryPage() {
           <button
             onClick={() => navigate('/')}
             aria-label="返回"
-            className="cover-band-back w-9 h-9 rounded-full bg-panel/15 backdrop-blur-sm flex items-center justify-center"
+            className="cover-band-back w-9 h-9 icon-btn rounded-full bg-panel/15 backdrop-blur-sm flex items-center justify-center"
           >
             ←
           </button>

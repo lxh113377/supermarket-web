@@ -104,7 +104,7 @@ export default function CartPage() {
       <div className="flex items-center justify-between px-5 py-4 bg-panel/95 backdrop-blur-sm border-b border-gray-100">
         <button
           onClick={() => navigate(-1)}
-          className="w-9 h-9 rounded-full flex items-center justify-center text-stone-500 hover:text-stone-700 hover:bg-gray-100 transition duration-200 active:scale-90"
+          className="w-9 h-9 icon-btn text-stone-500 hover:text-stone-700 hover:bg-gray-100 transition duration-200 active:scale-90"
           aria-label="返回"
         >
           ←
@@ -140,7 +140,7 @@ export default function CartPage() {
           <button
             onClick={handleClose}
             aria-label="关闭"
-            className="w-9 h-9 rounded-full flex items-center justify-center text-stone-500 hover:text-stone-700 hover:bg-gray-100 transition duration-200 active:scale-90 text-lg"
+            className="w-9 h-9 icon-btn text-stone-500 hover:text-stone-700 hover:bg-gray-100 transition duration-200 active:scale-90 text-lg"
           >
             ×
           </button>

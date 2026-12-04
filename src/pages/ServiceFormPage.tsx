@@ -288,7 +288,7 @@ export default function ServiceFormPage() {
           <button
             onClick={() => navigate(`/category/${service.categoryId}`)}
             aria-label="返回"
-            className="w-9 h-9 rounded-full bg-panel/15 backdrop-blur-sm flex items-center justify-center text-cream/90 hover:bg-panel/25 transition duration-200 active:scale-90 mb-5"
+            className="w-9 h-9 icon-btn rounded-full bg-panel/15 backdrop-blur-sm flex items-center justify-center text-cream/90 hover:bg-panel/25 transition duration-200 active:scale-90 mb-5"
           >
             ←
           </button>

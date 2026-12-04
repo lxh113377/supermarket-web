@@ -310,7 +310,7 @@ export default function ProductDetailPage() {
         <button
           onClick={() => navigate(-1)}
           aria-label="返回"
-          className="w-9 h-9 rounded-full flex items-center justify-center text-stone-500 hover:text-stone-700 hover:bg-gray-100 transition duration-200 active:scale-90 mr-2"
+          className="w-9 h-9 icon-btn text-stone-500 hover:text-stone-700 hover:bg-gray-100 transition duration-200 active:scale-90 mr-2"
         >
           ←
         </button>
@@ -321,12 +321,12 @@ export default function ProductDetailPage() {
         {/* 面包屑：首页 › 大类 › 子类 › 当前商品，两级分类均可点回商城对应视图 */}
         <nav aria-label="面包屑" className="max-w-6xl mx-auto px-4 lg:px-6 pt-3">
           <ol className="flex items-center gap-1.5 text-xs text-stone-500 list-none m-0 p-0 flex-wrap">
-            <li><Link to="/" className="hover:text-brand-300 text-stone-500">首页</Link></li>
+            <li><Link to="/" className="crumb-44 hover:text-brand-300 text-stone-500">首页</Link></li>
             {crumb.cat && (
               <>
                 <li aria-hidden="true">›</li>
                 <li>
-                  <Link to={`/shop/${crumb.cat._id}`} className="hover:text-brand-300 text-stone-500">
+                  <Link to={`/shop/${crumb.cat._id}`} className="crumb-44 hover:text-brand-300 text-stone-500">
                     {crumb.cat.name}
                   </Link>
                 </li>
@@ -336,7 +336,7 @@ export default function ProductDetailPage() {
               <>
                 <li aria-hidden="true">›</li>
                 <li>
-                  <Link to={`/shop/${crumb.cat!._id}/${crumb.sub.id}`} className="hover:text-brand-300 text-stone-500">
+                  <Link to={`/shop/${crumb.cat!._id}/${crumb.sub.id}`} className="crumb-44 hover:text-brand-300 text-stone-500">
                     {crumb.sub.name}
                   </Link>
                 </li>

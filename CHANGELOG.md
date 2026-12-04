@@ -1,5 +1,11 @@
 ## [未发布]
 
+- **第 96 轮 R21：触控面首测 —— 每页都有的返回按钮只有 36×36（2026-12-04）**：真实 hit-test 实测（`hasTouch + isMobile`，390×844 DPR3），顶栏「返回」在 5 个页面上是 **36×36**、助手页更小 **32×32**。Apple HIG 是 44pt、Material 是 48dp —— 36px 在 DPR3 上仅 108 物理像素，拇指很容易点空。
+  **根因不是「忘了改」，是「散在 9 处」**：`AssistantPage` / `CartPage` / `CategoryPage` / `CustomerPage` / `OrderConfirmPage` / `OrderQueryPage` / `PaymentPage` / `ProductDetailPage` / `ServiceFormPage` 各写一遍，写法还在 `w-8 h-8`（32）与 `w-9 h-9`（36）之间摇摆。而视觉尺寸是顶栏对齐的设计定式，不能为了触控把它撑大。抽成 `.icon-btn` 一处定义 + `::after` 外扩命中区（不占布局、不改视觉），`.icon-btn-sm` 给视觉 32px 的按钮扩 6px。
+  实测效果：`category/life`、`service/express`、`order-query` 三个页面「命中区 <44」从 2 降到 **0**，`cart` 从 4 降到 1，`assistant` 从 15 降到 13（返回按钮已出列）。面包屑另加 `.crumb-44`（纵向扩 14px 到 44，**横向刻意不扩** —— 相邻 gap 只有 6px，横扩会互相重叠，点「首页」命中「食品」比小更糟）。
+  新增 `tests/touchTarget.test.js` 3 腿：R21-a 每个圆形返回/关闭按钮必须带 `icon-btn`、R21-b `.icon-btn::after` 必须真有 `content`+`inset/top`（不是只加了个类名）、R21-c 视觉 32px 的必须用 `icon-btn-sm`。负例演习：去掉 CategoryPage 的 `icon-btn`，R21-a 立刻判红；还原后 3/3 复绿。
+  **三个测量错误都记进记忆卷**（同一族，第 5 次出现）：① 用 `getBoundingClientRect` 量 `::after` —— rect 量的是视觉盒，量不到伪元素扩出的命中区，误报「/#/shop 31 个元素小于 44px」；② `elementFromPoint` + `el.contains` 判不出祖先 —— `::after` 扩出的区域返回的是 li/ol，改成 `closest()===el` 才对；③ 探针向上跨进同名兄弟按钮，把实为 115×44 的按钮报成 1×1。**三次都是量法错了，不是被测对象错了。**
+
 - **第 96 轮 R20：无障碍做真浏览器穿行 —— 现状全干净，但判据面原本是空的（2026-12-04）**：此前本仓只有 `check-a11y-static` 一条静态度量（52 tsx / 3 条规则：img alt、input name、可点击语义），**顾客端 e2e 44 条里一条都没按过 Tab**。这轮用真浏览器逐条量了一遍。
   **结论是现状比预期好**：首页 Tab 前 21 站每一站都是原生 `<a>`/`<button>`（无 div 兜底、无跳站）；九个路由结构审计**问题清单为空**（h1 齐全、无 alt 缺失、无无名按钮、无无标签输入、无重复 id）；skip-link 在五条路由上都「Tab 可到 → Enter 焦点真的进 `main-content`」。
   **但判据面是空的**，所以产出两条：`tests/keyboardReachability.test.js` 3 腿（静态前提：路由清单与 `App.tsx` 逐一对应**防清单腐化成测空气**、每个页面组件都带 `id=main-content`、SkipLink 必须挂载）+ `tests/e2e/keyboard.spec.ts` 3 腿（真浏览器：Tab 第一下落 skip-link 且 Enter 焦点进 main、首页 Tab 12 站不出现 BODY 不落到非可交互元素、八个路由各有**唯一** h1）。负例演习：给 CartPage 去掉 `main-content`，R20-b 立刻判红并点名 `/cart -> CartPage`；还原后 9/9 复绿。
