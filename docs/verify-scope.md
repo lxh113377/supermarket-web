@@ -88,3 +88,46 @@ npm run test:e2e           # 约 2 分钟
 判据见 `tests/verifyScopeBanner.test.js` 5 腿，含三条反向：
 链里已有 `test:visual` 时不许再报（防「狼来了」）、CI 里没有某 job 时不许凭空报、
 横幅不在链尾时判红（放中间会被后面几十条腿的输出埋掉）。
+
+## 第 96 轮 R27：产物新鲜度守卫
+
+上面说的「verify 不覆盖 visual」是一类盲区；还有一类更隐蔽的：
+**你以为在看新产物，其实看的是旧的**。
+
+R26 真实踩到：改了 `src/index.css` 后跑 `npm run build`，
+输出末行是 `Finished in 50ms on 496 files with 108 rules` —— 那是 **prebuild 的 lint**，
+不是 build 成功。`vite build` 其实已失败（JSX 注释位置导致括号失配），
+`dist` 停在旧时间戳，探针连读两次旧产物，误判成「CSS 没生效」，浪费约 20 分钟。
+
+实测排除的两个解释（不是猜）：
+
+- `npm run build` 退出码是 **1**（正确）—— 所以不是退出码被吞；
+- 失败时 `dist/index.html` 时间戳**不变**（before === after）。
+
+真风险面：仓里 `_r*-perf/` 探针有 **80 处**读 dist。
+
+### 守卫怎么判
+
+`scripts/check-dist-fresh.mjs`，挂在 `postbuild` 尾部：
+
+```
+[dist-fresh] PASS：dist/index.html 比最新源文件新 8 秒
+```
+
+源码面只算**真会影响产物**的：`src/`、`public/`、`index.html`、
+`vite.config.*`、`tailwind.config.js`、`package.json`。
+把 `scripts/` `docs/` `tests/` 算进来会误报 —— 那种误报会训练人忽略它。
+
+1 秒容差，因为构建与写盘有时钟粒度。
+
+### 用法
+
+```
+node scripts/check-dist-fresh.mjs                 # 人读，stale 时 rc=1
+node scripts/check-dist-fresh.mjs --json          # 机器读
+node scripts/check-dist-fresh.mjs --allow-stale   # 显式接受旧产物（打印警告）
+```
+
+判据见 `tests/distFreshness.test.js` 5 腿，含三条反向：
+产物更新时不判 stale（防假警报）、0.5 秒差不判 stale（防每次构建完误报）、
+`_` 开头的探针目录必须跳过（否则探针自己一动就让判据红）。

@@ -10,7 +10,7 @@
     "dev": "vite",
     "prebuild": "npm run lint",
     "build": "vite build",
-    "postbuild": "node scripts/inline-critical-css.mjs && node scripts/split-critical-css.mjs",
+    "postbuild": "node scripts/inline-critical-css.mjs && node scripts/split-critical-css.mjs && node scripts/check-dist-fresh.mjs",
     "verify:inline-css": "node scripts/check-inline-css.mjs",
     "lint": "oxlint --max-warnings 0",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.backend.json",
@@ -124,7 +124,8 @@
     "maintain:gen-mid": "python scripts/gen-mid-images.py",
     "verify:first-paint": "node scripts/check-first-paint-budget.mjs",
     "maintain:exhibit-candidates": "node scripts/gen-exhibit-candidates.mjs",
-    "verify:smoke-dist": "node scripts/smoke-dist.mjs"
+    "verify:smoke-dist": "node scripts/smoke-dist.mjs",
+    "check:dist-fresh": "node scripts/check-dist-fresh.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.1",
