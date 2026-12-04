@@ -1,6 +1,6 @@
 # 部署卡点交接清单（自动生成，勿手改）
 
-> 生成时：HEAD=a994b98｜线上=1a836c3｜落后 97 个提交
+> 生成时：HEAD=2d904df｜线上=1a836c3｜落后 99 个提交
 
 ## 一句话卡点
 
@@ -14,11 +14,11 @@ runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
 2. 给它补 Account:Cloudflare Pages:Edit 权限（保留现有 Account Analytics:Read）；
 3. GitHub 仓库 Settings → Secrets → Actions → 用补全权限后的 token 更新 CLOUDFLARE_API_TOKEN；
 4. 在 Actions 手动重跑最新 CI 的 deploy job（或直接 push 一笔空提交触发）；
-5. 验证：curl -s https://supermarket-web.pages.dev/_health 回的 deploy 字段应变成 a994b98。
+5. 验证：curl -s https://supermarket-web.pages.dev/_health 回的 deploy 字段应变成 2d904df。
 
 ## 为什么要尽快补
 
-线上落后 97 个提交，其中影响用户的不只是测试/判据：
+线上落后 99 个提交，其中影响用户的不只是测试/判据：
 
 | 提交 | 用户可感知的变化 |
 |---|---|
@@ -31,6 +31,7 @@ runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
 ## 实测原始清单
 
 ```
+235de51 feat(assistant): 补顾客端 2 个 e2e 面 + 修导购在演示模式完全不可用
 964953c perf(images): 展台图去随机化尾部（P90 51.6->27.6KB）+ 修 R7 两个真 bug
 f97c5b3 perf(images): 首屏图补 520w 中档（Image 191->79KB，FCP 1188->900ms）
 fff1f7f perf(images): srcset 修说谎的宽度 + 新增 520w 中档（DPR3 手机省 46%）

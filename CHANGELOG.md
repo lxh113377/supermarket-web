@@ -1,5 +1,20 @@
 ## [未发布]
 
+- **第 96 轮 R13：补齐剩余三个零覆盖页面，顾客端 e2e 从 36 涨到 44 条（2026-12-04）**：R12 清点出的 5 个零覆盖页面，这轮把剩下三个补完（`CategoryPage` / `PaymentPage` 后半段 / `OrderSuccessPage`）。
+  新增 `tests/e2e/category.spec.ts` 5 腿：四个分类都能打开（实测柜台数 life=8 / entertainment=3 / study=4 / other=2）、不存在的分类有明确说明、**三条分流各自验到** —— 普通柜台进 `/service/:id`、零食饮料进 `/shop` 且带 `fromCategory`（不带它商城返回键失效）、打印整页离开 SPA（走 `resolveCampusPrintUrl` 而非 hash 路由）。
+  新增 `tests/e2e/payment-success.spec.ts` 5 腿：成功页收据要素（单号/楼栋/房间/¥7.98）、三个出口、**支付页后半段**（选微信出到账确认章、可「返回重新选择」防选错卡死；选支付宝先弹「商家无支付宝消息提示」）。
+  ```
+  ⚠️ 我自己在这轮踩了两个判据设计错误，都记进了测试注释：
+     ① 遍历四个分类时直接 count() —— goto 只等到 load，SPA 台账行还没挂载，
+        于是数到 0 报「life 分类一个柜台都没有」，而 life 实测有 8 个。
+        假红比假绿更贵：它会让人去改本来没坏的页面。改成先等 rows.first() 可见再数。
+     ② 我以为「演示模式不写云端 ⇒ 商家收不到 ⇒ 页面该警告」。
+        读源码后发现那条「这张单商家还收不到」挂在 `localFallback`（网络失败暂存本机）分支下，
+        演示成功是完全不同的路径，页面对它说「下单成功」是正确的。
+        我的假设错了，不是页面错了 —— 断言翻转成「成功态不许出现那条警告」。
+  ```
+  全量 e2e：**44 passed（1.7 分钟）**，此前 36 条。顾客端五个页面（首页/商城/详情/购物车/分类/服务表单/支付/成功/查询/导购）现有 e2e 全覆盖。
+
 - **第 96 轮 R12：补齐顾客端两个空白的 e2e 面，并修掉一个真实可用性缺口（2026-12-04）**：顾客端此前只有 3 个 spec（order-flow / product-detail / smoke，26 条用例），覆盖下单与商品。实测按页面清点，**5 个页面零覆盖**：AssistantPage / CategoryPage / OrderSuccessPage / PaymentPage / ServiceFormPage。
   新增 `tests/e2e/service-form.spec.ts` 4 腿：**17 个服务里 16 个 type=form 全部落到这一个页面**，它是顾客端第二大下单入口。其中一条直接守 2026-10-24 那起「空工单」事故（零字段服务 snacks 渲染了「填写信息」⇒ validate 遍历 `fields || []` 零字段全过 ⇒ 点一次写一条 `{formData:{}}` 空工单还回「提交成功」）。**负例演习过**：把 `hasFields` 改回恒 true，该用例立刻判红并点名「2026-10-24 事故复发」；还原后 4/4 复绿。
   新增 `tests/e2e/assistant.spec.ts` 4 腿，并在写测过程中**查出一个真 bug**：`AssistantPage.send()` 无条件下走 `publicCall('aiChat')`，**没有演示模式分支** ⇒ 任何没配后端的部署（本地开发、纯静态预览、github.io 那份顾客端）提问后只会得到「网络开小差了，请检查网络后重试」。实测真浏览器：对话区只多这一句，导购完全不可用。
