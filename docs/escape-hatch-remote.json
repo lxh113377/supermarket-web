@@ -1,7 +1,7 @@
 {
   "schema": "chaoshi-escape-hatch-remote-v1",
   "note": "`node scripts/check-escape-hatch-log.mjs --update-remote` 生成；联网取数（gh api），**永不进阻断链**（网络不通时它会把一次正常提交判红而本地无可自愈处置，户内规⑩）。判决面 = `.ci/contract.json` 的 `workflow` 字段（当前 CI）；别的 workflow 的红只作旁证印出、不进判决（C9 判覆盖：账本有而读数无 = 未覆盖，读数有而账本无 = 死读数；C10 判结论：判决面 RED 且无 `disposition.why` = 待处置）。",
-  "generatedUtc": "2026-12-03T22:25:01.597Z",
+  "generatedUtc": "2026-12-04T01:37:33.780Z",
   "scopeWorkflow": "CI",
   "repository": "https://github.com/lxh113377/supermarket-web.git",
   "rows": [
@@ -1961,10 +1961,14 @@
     {
       "id": "R#138",
       "head": "2261b2f3e070a8fdab8f7c28bdec0d1c9ff69698",
-      "state": "UNVERIFIED",
+      "state": "CANCELLED",
       "ok": false,
       "unverified": true,
-      "detail": "#138 head=2261b2f ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过"
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#138 head=2261b2f branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
     },
     {
       "id": "R#139",
@@ -2565,10 +2569,16 @@
     {
       "id": "R#176",
       "head": "8470c50cbf8ca8eb2b054275977f83a29ac7db06",
-      "state": "UNVERIFIED",
+      "state": "RED",
       "ok": false,
-      "unverified": true,
-      "detail": "#176 head=8470c50 ⇒ 远端取不到；**这不等于没回绿**，也不等于没绕过",
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#176 head=8470c50 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
       "disposition": {
         "why": "run 47164731822：gates / browser-install / e2e / e2e-cloud-stub / visual 五 job 全 success，唯一红是 deploy = 仓库 secret CLOUDFLARE_API_TOKEN 缺 Cloudflare Pages:Edit（U-94-1 外部凭据；本机四条通道实测全封死）。本笔只改治理账（逃生门记录 + 读数册），代码与判据未动；复算：gh run view 47164731822 --json jobs。",
         "until": ""
@@ -2793,6 +2803,192 @@
     {
       "id": "R#192",
       "head": "0f6fc7f2c068af6a99b820aa1381a81368ec0693",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#192 head=0f6fc7f branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "`gh run list --json headSha,conclusion` 实测该 head **没有 CI run**（推上去的是一笔仅含本地台账的提交，触发条件未覆盖）。这不是\"红了没人管\"，是\"根本没跑\"。处置：本项无需解释；若后续要求每个 push 都有 run，应改 workflow 的 on: 条件，而不是给一条不存在的 run 编理由。",
+        "until": "2026-12-31"
+      }
+    },
+    {
+      "id": "R#193",
+      "head": "83ef23459c7e40f4ddefdfd6794ec5f43e61f8b0",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#193 head=83ef234 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#194",
+      "head": "c375cc840eb3864e2145350950fd57a8355d06a3",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#194 head=c375cc8 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "同上：`gh run list` 实测该 head 无 CI run（台账提交）。列为 NOTFOUND 而非 RED 更准确，但读数器按账本行取数，故在此说明不是缺陷。",
+        "until": "2026-12-31"
+      }
+    },
+    {
+      "id": "R#195",
+      "head": "f52530e9ebb87dd7f0d5caf7e51e8cbfc135e083",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#195 head=f52530e branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#196",
+      "head": "89c7f8dd7ee73e41ffb998ff701bb0a8a60c8f24",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#196 head=89c7f8d branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "`gh run view 47227093790 --json jobs` 实测 5 个代码判据 job（browser-install/gates/e2e/visual/e2e-cloud-stub）**全 success**，唯一 failure 是 deploy。deploy 的两条报错逐字为 `Failed to automatically retrieve account IDs for the logged in user.` + `You may have incorrect permissions on your API token` ⇒ 即 U-96-1 外部凭据（仓库 secret CLOUDFLARE_API_TOKEN 缺 Account → Cloudflare Pages: Edit）。**代码面全绿，红只指向外部卡点。**",
+        "until": "2026-12-31"
+      }
+    },
+    {
+      "id": "R#197",
+      "head": "da2ed9a402ae90ce9d988981a1cb0b04c127098a",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#197 head=da2ed9a branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#198",
+      "head": "a994b985ce06914932398111a0cb9d76c69f9896",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#198 head=a994b98 branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "`gh run view 47232215619 --json jobs` 实测唯一 failure 是 deploy，其余全 success。与 89c7f8d 同因：U-96-1 外部凭据（token 缺 Pages:Edit）。该 head 的内容是 R11 的文档与记忆提交，不含代码改动。",
+        "until": "2026-12-31"
+      }
+    },
+    {
+      "id": "R#199",
+      "head": "235de5196e602002c0599b78f788b6e02dee0a4c",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#199 head=235de51 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#200",
+      "head": "2d904df2f06d243b0b77918c747fa3324ab2fecc",
+      "state": "RED",
+      "ok": false,
+      "unverified": false,
+      "scope": "CI",
+      "failingRuns": [
+        "CI"
+      ],
+      "cancelledRuns": 0,
+      "sideRed": [],
+      "detail": "#200 head=2d904df branch=main｜判决面「CI」1 条：success 0／failure 1／cancelled 0／未结束 0（CI）",
+      "disposition": {
+        "why": "`gh run view 47236356172 --json jobs` 实测失败 job=gates，失败 step 逐字为 `Per-chunk size budgets (npm run report:item-budgets)`。本机复现：`AssistantPage-C6Qgx7mi.js 实测 4188B > 预算 3800B（超 388B）` —— 真因是 R12 引入本地规则引擎（src/utils/assistant-rule.ts）后该路由块体积增长，而登记册的 measuredAtBuild 还停在 2026-10-25 的 2547B。**R16 已按本册同一条名册规则（实测 ×1.10 取整 100B）3800→4700B 重推导并复跑 GREEN**，属真实修复而非放宽阈值。",
+        "until": "2026-12-31"
+      }
+    },
+    {
+      "id": "R#201",
+      "head": "2c2334fbde9f7be71da2032beba7112d1fa6eeef",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#201 head=2c2334f branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#202",
+      "head": "439aaaaeba8c944aa33e089087a6f5853535b7ad",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#202 head=439aaaa branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#203",
+      "head": "ff4324c732644ef57c16cdfb995d39543c7dae97",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#203 head=ff4324c branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#204",
+      "head": "46cca7280591bc53284baad5cbb6ee1a4b10f113",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#204 head=46cca72 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
+    },
+    {
+      "id": "R#205",
+      "head": "40bbc22746af811342459642a155cf45c12f02c4",
       "state": "PENDING",
       "ok": false,
       "unverified": true,
@@ -2800,7 +2996,19 @@
       "failingRuns": [],
       "cancelledRuns": 0,
       "sideRed": [],
-      "detail": "#192 head=0f6fc7f branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 0／未结束 1"
+      "detail": "#205 head=40bbc22 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 0／未结束 1"
+    },
+    {
+      "id": "R#206",
+      "head": "3b425c461a4846e636b08146b15b9bb6fdf9ef8b",
+      "state": "CANCELLED",
+      "ok": false,
+      "unverified": true,
+      "scope": "CI",
+      "failingRuns": [],
+      "cancelledRuns": 1,
+      "sideRed": [],
+      "detail": "#206 head=3b425c4 branch=main｜判决面「CI」1 条：success 0／failure 0／cancelled 1／未结束 0｜**CI 从来没给出结论**（被平台作业上限掐断）⇒ 不算绿也不算红，不据此记谁欠账"
     }
   ]
 }

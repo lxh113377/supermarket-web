@@ -36,7 +36,23 @@ export const LOCAL_CHAINS = ['verify', 'preflight', 'preflight:ci']
 // 它们进本地链只会拿到假红/假绿。判据本身仍由 CI 在 Build 之后真跑。
 // （第 96 轮 R9：Production artifact smoke 就是这一族 —— 它读 dist/index.html，
 //  单跑 3.8s，但本地无产物时按 rc=2 fail-closed，放进 verify 链等于让整条链随产物存在与否抖动。）
-const NON_JUDGE = /^(Build|Upload|Set up|Dependency audit \(full|Secret scan$|Checkout|Complete|Install|Production artifact smoke)/
+/**
+ * 不参与对齐的 CI step：不是判据（构建/上传/开关/注释/登录）。
+ *
+ * 「需要 dist 产物才能在本地跑」的判据也归这一类：本机 verify 链不 build，
+ * 它们进本地链只会拿到假红/假绿。判据本身仍由 CI 在 Build 之后真跑。
+ * （第 96 轮 R9：Production artifact smoke 就是这一族 —— 它读 dist/index.html，
+ *  单跑 3.8s，但本地无产物时按 rc=2 fail-closed，放进 verify 链等于让整条链随产物存在与否抖动。）
+ *
+ * ⚠️ 第 96 轮 R16：原写法把 `Secret scan$` 写在 `^(...)` 分组里。
+ * 在 `^(A|B$|C)` 里，那支的 `$` 确实生效（等价于 `^B$`），但它**只能匹配精确的 `Secret scan`**，
+ * 匹配不了 `Secret scan of repo` 这类带后缀的名字。今天恰好没炸，是因为 ci.yml 里那个 step
+ * 名字就叫 `Secret scan` —— **巧合，不是设计**。
+ * 这与 R15 修的 `_MS$` 是同一族病：给一个字面量加了个锚，然后以为它成了模式。
+ * 改成显式的 `Secret scan`（不带 $）：与其它分支一致按前缀匹配，语义就是注释里写的
+ * 「这类 step 不参与对齐」。自证见 tests/gateParity.test.js 的 R16-a。
+ */
+const NON_JUDGE = /^(Build|Upload|Set up|Dependency audit \(full|Secret scan|Checkout|Complete|Install|Production artifact smoke)/
 
 /**
  * 从 ci.yml 的 `gates` job 里抽出判据型 step 的 (stepName, command)。
