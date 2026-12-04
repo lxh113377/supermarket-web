@@ -52,17 +52,34 @@ put('> 生成时：HEAD=' + head + '｜线上=' + live + '｜落后 ' + behind +
 put('');
 put('## 一句话卡点');
 put('');
-put('CI 的 CLOUDFLARE_API_TOKEN 缺 Pages:Edit 权限：wrangler 报 Authentication error [code: 10000]');
-put('与 Failed to automatically retrieve account IDs。这是凭据权限问题，不是代码问题。');
+// 第 96 轮 R23 修：此前这里写的是「CLOUDFLARE_API_TOKEN 缺 Pages:Edit 权限」。
+// 那个口径**方向错了**，于是 R11–R22 每轮都给出同一条修法，每轮都不生效。
+//
+// R23 用一次只读探针（.github/workflows/token-probe.yml，全程 GET）逐层量出真相：
+//   GET /user/tokens/verify            HTTP 200  status=active   <- token 本身有效
+//   GET /accounts                      HTTP 200  result=[]  total_count=0   <- 决定性
+//   GET /accounts/<id>/pages/projects  HTTP 403  Authentication error
+//   GET /accounts/<id>/d1/database     HTTP 401  Authentication error
+//
+// 第二行是决定性的：这枚 token **一个账号都看不见**。账号 id 写死在 workflow 里，
+// 但 token 在 Account Resources 里没被授予任何账号 ⇒ 它对这个账号一无所知。
+// 所以补一个 Pages:Edit 也没用（/accounts 仍为空，wrangler 仍死在
+// Failed to automatically retrieve account IDs），必须**把账号加进 Account Resources**。
+put('CI 的 CLOUDFLARE_API_TOKEN **账号资源 scope 为空**：');
+put('  GET /accounts 返回 result=[] / total_count=0（这枚 token 一个账号都看不见）');
+put('  => GET /accounts/<id>/pages/projects HTTP 403 Authentication error [code: 10000]');
+put('  => wrangler 连带报 Failed to automatically retrieve account IDs');
+put('');
+put('**这不是「缺 Pages:Edit 权限」**（前几轮如此记，方向错了）。');
+put('只补 Pages:Edit 仍然不行：/accounts 还是空的，wrangler 仍取不到 account id。');
 put('runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。');
 put('');
 put('## 凭据持有者的一次性动作（约 2 分钟）');
 put('');
 put('1. Cloudflare 控制台 → My Profile → API Tokens → 找到 CLOUDFLARE_API_TOKEN 对应 token；');
-put('2. 给它补 Account:Cloudflare Pages:Edit 权限（保留现有 Account Analytics:Read）；');
-put('3. GitHub 仓库 Settings → Secrets → Actions → 用补全权限后的 token 更新 CLOUDFLARE_API_TOKEN；');
-put('4. 在 Actions 手动重跑最新 CI 的 deploy job（或直接 push 一笔空提交触发）；');
-put('5. 验证：curl -s https://supermarket-web.pages.dev/_health 回的 deploy 字段应变成 ' + head + '。');
+put('2. **关键一步**：Account Resources 里必须包含账号 04b1466b2606b678a332fe6f26aa87ec（至少 Read）。');
+put('   若这一栏是空/未选，token 就看不见任何账号 —— 这才是当前的真实病灶；');
+put('3. Permissions 至少给 Account → Cloudflare Pages:Edit + Account → Account Settings:Read');
 put('');
 put('## 为什么要尽快补');
 put('');

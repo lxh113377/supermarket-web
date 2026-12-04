@@ -1,24 +1,28 @@
 # 部署卡点交接清单（自动生成，勿手改）
 
-> 生成时：HEAD=cc5be16｜线上=1a836c3｜落后 117 个提交
+> 生成时：HEAD=7c51c0b｜线上=1a836c3｜落后 120 个提交
 
 ## 一句话卡点
 
-CI 的 CLOUDFLARE_API_TOKEN 缺 Pages:Edit 权限：wrangler 报 Authentication error [code: 10000]
-与 Failed to automatically retrieve account IDs。这是凭据权限问题，不是代码问题。
+CI 的 CLOUDFLARE_API_TOKEN **账号资源 scope 为空**：
+  GET /accounts 返回 result=[] / total_count=0（这枚 token 一个账号都看不见）
+  => GET /accounts/<id>/pages/projects HTTP 403 Authentication error [code: 10000]
+  => wrangler 连带报 Failed to automatically retrieve account IDs
+
+**这不是「缺 Pages:Edit 权限」**（前几轮如此记，方向错了）。
+只补 Pages:Edit 仍然不行：/accounts 还是空的，wrangler 仍取不到 account id。
 runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
 
 ## 凭据持有者的一次性动作（约 2 分钟）
 
 1. Cloudflare 控制台 → My Profile → API Tokens → 找到 CLOUDFLARE_API_TOKEN 对应 token；
-2. 给它补 Account:Cloudflare Pages:Edit 权限（保留现有 Account Analytics:Read）；
-3. GitHub 仓库 Settings → Secrets → Actions → 用补全权限后的 token 更新 CLOUDFLARE_API_TOKEN；
-4. 在 Actions 手动重跑最新 CI 的 deploy job（或直接 push 一笔空提交触发）；
-5. 验证：curl -s https://supermarket-web.pages.dev/_health 回的 deploy 字段应变成 cc5be16。
+2. **关键一步**：Account Resources 里必须包含账号 04b1466b2606b678a332fe6f26aa87ec（至少 Read）。
+   若这一栏是空/未选，token 就看不见任何账号 —— 这才是当前的真实病灶；
+3. Permissions 至少给 Account → Cloudflare Pages:Edit + Account → Account Settings:Read
 
 ## 为什么要尽快补
 
-线上落后 117 个提交，其中影响用户的不只是测试/判据：
+线上落后 120 个提交，其中影响用户的不只是测试/判据：
 
 | 提交 | 用户可感知的变化 |
 |---|---|
