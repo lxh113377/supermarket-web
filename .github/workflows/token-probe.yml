@@ -1,0 +1,55 @@
+# 一次性凭据探针（第 96 轮 R23）：只用 GET，逐层判定 CLOUDFLARE_API_TOKEN 能做什么。
+#
+# 目的：U-96-1 说"token 缺 Pages:Edit"已经说了五轮，但从没人逐层验证过它到底缺哪些。
+# 本件把三层能力分开测，输出一张能直接拿去修 token 的表：
+#   ① 能不能验证身份            GET /user/tokens/verify
+#   ② 能不能读账号              GET /accounts
+#   ③ 能不能读 Pages 项目       GET /accounts/<id>/pages/projects
+#   ④ 能不能读 D1（已知能用）   GET /accounts/<id>/d1/database
+#
+# 全程只读，不创建/不修改/不删除任何资源。结果只写日志，不写仓库。
+name: Token capability probe (read-only, one-shot)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ACCOUNT_ID: 04b1466b2606b678a332fe6f26aa87ec
+    steps:
+      - name: Probe token capabilities (GET only)
+        run: |
+          set -uo pipefail
+          if [ -z "${CF_TOKEN}" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN 为空"
+            exit 1
+          fi
+          echo "token length: ${#CF_TOKEN}"
+          probe () {
+            local label="$1" url="$2"
+            local code body
+            body=$(curl -sS -o /tmp/body.json -w '%{http_code}' \
+              -H "Authorization: Bearer ${CF_TOKEN}" "https://api.cloudflare.com/client/v4${url}" || echo 000)
+            code="$body"
+            printf '%-34s HTTP %s\n' "$label" "$code"
+            head -c 300 /tmp/body.json 2>/dev/null | sed 's/^/    /'
+            echo
+            echo "$code"
+          }
+          echo "=== ① 身份 ==="
+          probe "GET /user/tokens/verify" "/user/tokens/verify"
+          echo "=== ② 账号 ==="
+          probe "GET /accounts" "/accounts"
+          echo "=== ③ Pages 读写面 ==="
+          probe "GET pages/projects" "/accounts/${ACCOUNT_ID}/pages/projects"
+          echo "=== ④ D1（对照：已知这枚能用） ==="
+          probe "GET d1/database" "/accounts/${ACCOUNT_ID}/d1/database"
+          echo "=== 汇总 ==="
+          echo "上面四行 HTTP 码：200=有权限 / 403=有身份无此 scope / 401=token 本身无效"
