@@ -1,5 +1,12 @@
 ## [未发布]
 
+- **第 96 轮 R17：判据同类审计 + 补两个无测试的公共 hook（2026-12-04）**：R16 立的「锚用错了」闸让人想问：判据体系里还有没有别的「自以为在守」？这轮做了一次系统抽查。
+  **抽查结论比预期好**：`check-a11y-static` 自报 52 个 tsx（盘上实测正好 52）、`check-logging` 自报 functions 27 件（实测正好 27）；三个高频判据做了真实变异测试且全部有牙齿 —— `check-csp-static`（删掉 CSP meta ⇒ 判红并点名「没找到 CSP meta」）、`check-anim-props`（注入 `left` 关键帧 ⇒ 判红并给出「改用 transform + opacity」）、`check-action-authz`（在 backend 里加一条未登记的写路由 ⇒ B2+B8b 双红，报「漏登=只读密钥可执行」）。
+  **真正的缺口在判据之外**：`src/hooks`（7 件）与 `src/utils`（14 件）共 21 个文件、约 50KB，**没有任何 check-* 判据专门管它们**。逐个核单测：19 件已有覆盖，**2 件没有** —— `useMediaQuery`（1058B）与 `useProducts`（1205B），都是多调用点共用的公共件。
+  补 `tests/useMediaQuery.test.ts` 5 腿：核心是**降级语义**（无 `matchMedia` 时必须返回 false，否则 jsdom/老浏览器里会多渲染一套窄屏结构 —— 而这正是源码注释记录的那个坑：用 CSS `hidden` 会留两份同名主操作，读屏念两遍、Playwright 严格模式报 resolved to 2 elements）、卸载必须解绑监听、`useIsNarrow` 的断点串必须是 `(max-width: 1023.98px)`（JS 与 CSS 同源的唯一证据）。
+  补 `tests/useProducts.test.ts` 3 腿，重点是源码里那条**请求序号竞态守卫**：`if (seq !== refreshSeq.current) return`。这段逻辑**在正常使用下永远不会被走到**（要两次重叠的 refresh 才行），所以坏了也没人发现 —— 直到某天快速刷新两次，界面显示的是先发那次的数据。用 `deferred` 人为颠倒两次响应的返回顺序来测。
+  **负例演习**：删掉那两行守卫，P3 立刻判红并精确报出 `expected 'life' to be 'new'`（旧响应覆盖了新数据）；还原后 8/8 复绿。
+
 - **第 96 轮 R16：把「判据的锚用错了」这类病做成机器闸（2026-12-04）**：R15 修完 `CONST_RE` 后我想确认这是不是个案，于是把 R15 那个 bug 的**形状**（给一个字面量加 `，然后以为它成了模式）当目标扫了一遍全仓 49 个判据脚本。
   找到第二例：`check-gate-parity.mjs` 的 `NON_JUDGE` 里写着 `Secret scan。在 `^(A|B$|C)` 里那支的 ` 确实生效（等价 `^Secret scan），但它**只能匹配精确的 `Secret scan`**，匹配不了 `Secret scan (gitleaks)` 这类带后缀的名字。**今天没炸纯属巧合** —— ci.yml 里那个 step 名字恰好就叫 `Secret scan`。改成不带 ` 的 `Secret scan`（与其它分支一致按前缀匹配），语义才等于注释里写的「这类 step 不参与对齐」。
   新增 `tests/gateAnchorRegex.test.js` 4 腿，把形状本身固化成闸：R16-a 扫全仓 `scripts/` + `src/` 报「` 紧贴字母且属于 `^` 锚定分组的一支」的候选（具名豁免制，`EXEMPT` 现在是空数组）；R16-b 把 R15/R16 两个真实坏形态喂进去必须被点名；R16-c 反向（`/^"|"$/`、`/^\\s*$/` 这类正常写法不许误报）；**R16-d 取数面自证**。
