@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { publicCall } from '../auth'
+import { ruleReply } from '../utils/assistant-rule'
+import { IS_CLOUD } from '../cloudbase'
 import { IconRobot } from '../components/Icons'
 import { ASSISTANT_GREETING, SUGGESTED_QUESTIONS, ASSISTANT_CONVERSATION_KEY } from '../data/assistantFaq'
 import AnswerShelf from '../components/service/AnswerShelf'
@@ -55,6 +57,24 @@ export default function AssistantPage() {
     const userMsg: ChatMsg = { id: nextId(), role: 'user', text: question }
     setMessages((prev) => [...prev, userMsg])
     setPending(true)
+    /**
+     * 演示模式（未配置 VITE_CB_API_BASE）直接走本地规则引擎。
+     *
+     * 一手动因（第 96 轮 R12 实测）：此前这里**无条件下走云端**，
+     * 而演示模式没有后端 ⇒ 请求必然失败 ⇒ catch 回「网络开小差了」。
+     * 实测真浏览器：提问后对话区只多了这句报错，导购在演示模式下完全不可用。
+     * 受影响的不只是 e2e —— 任何没配后端的部署（本地开发、纯静态预览、
+     * github.io 那份顾客端）都是这个状态，而那份顾客端正是老大实际在用的。
+     */
+    if (!IS_CLOUD) {
+      const r = ruleReply(question)
+      setMessages((prev) => [
+        ...prev,
+        { id: nextId(), role: 'assistant', text: r.content, isError: false },
+      ])
+      setPending(false)
+      return
+    }
     try {
       const data = await publicCall<{ content: string; source: string; conversationId?: string }>('aiChat', { question, conversationId: getConvoId() })
       if (data.code === 0 && data.data) {
@@ -73,9 +93,12 @@ export default function AssistantPage() {
         ])
       }
     } catch {
+      // 云端不可达时降级到本地规则，而不是只丢一句「网络开小差了」——
+      // 顾客要的是答案，不是诊断信息。这与后端 F38「dify-error 一律降级展示」同一取向。
+      const r = ruleReply(question)
       setMessages((prev) => [
         ...prev,
-        { id: nextId(), role: 'assistant', text: '网络开小差了，请检查网络后重试', isError: true },
+        { id: nextId(), role: 'assistant', text: r.content, isError: false },
       ])
     } finally {
       setPending(false)

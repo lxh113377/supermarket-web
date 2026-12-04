@@ -1,5 +1,17 @@
 ## [未发布]
 
+- **第 96 轮 R12：补齐顾客端两个空白的 e2e 面，并修掉一个真实可用性缺口（2026-12-04）**：顾客端此前只有 3 个 spec（order-flow / product-detail / smoke，26 条用例），覆盖下单与商品。实测按页面清点，**5 个页面零覆盖**：AssistantPage / CategoryPage / OrderSuccessPage / PaymentPage / ServiceFormPage。
+  新增 `tests/e2e/service-form.spec.ts` 4 腿：**17 个服务里 16 个 type=form 全部落到这一个页面**，它是顾客端第二大下单入口。其中一条直接守 2026-10-24 那起「空工单」事故（零字段服务 snacks 渲染了「填写信息」⇒ validate 遍历 `fields || []` 零字段全过 ⇒ 点一次写一条 `{formData:{}}` 空工单还回「提交成功」）。**负例演习过**：把 `hasFields` 改回恒 true，该用例立刻判红并点名「2026-10-24 事故复发」；还原后 4/4 复绿。
+  新增 `tests/e2e/assistant.spec.ts` 4 腿，并在写测过程中**查出一个真 bug**：`AssistantPage.send()` 无条件下走 `publicCall('aiChat')`，**没有演示模式分支** ⇒ 任何没配后端的部署（本地开发、纯静态预览、github.io 那份顾客端）提问后只会得到「网络开小差了，请检查网络后重试」。实测真浏览器：对话区只多这一句，导购完全不可用。
+  修法：新增 `src/utils/assistant-rule.ts`（FAQ + 热销推荐 + 兜底，与后端 `functions/lib/dify.js` 的 `ruleAssistantReply` 同口径），`send()` 在 `!IS_CLOUD` 时直接走本地规则，**云端失败时也降级到本地规则而不是只丢一句诊断**（与后端 F38「dify-error 一律降级展示」同一取向）。实测修复后：`log.len` 77 → **207**，回答变成「本店营业时间 工作日 17:37-23:00」。
+  新增 `tests/assistantRuleParity.test.js` 5 腿锁住两侧规则不许各自漂：P2 逐条比关键词与**顺序**（顺序决定命中优先级：起送必须排在配送前，2026-10-22 立过这条规）、P3 专门验「不满六元配送吗」落在 min-delivery、P4 每条规则的关键词都能命中自己。
+  ````
+  ⚠️ 写这条 e2e 时我自己也踩了一个判据设计错误并记在测试注释里：
+     第一版用「对话区变长」当断言，结构性地会错 —— 发问后空态消失，
+     侧轨的快捷问题被替换掉，总长度反而可能变短（实测 206 → 190，但回答明明出现了）。
+     判据改成断言**回答内容本身**（含 17:37、不含「网络开小差」）。
+  ````
+
 - **第 96 轮 R11：CI 代码面首次全绿（只剩外部凭据卡点的 deploy 红）（2026-12-04）**：run **47227093790** / head `89c7f8d` 实测 —— `browser-install` / **`gates`** / `e2e` / **`visual`** / `e2e-cloud-stub` **全部 success**，只剩 `deploy` failure。这是这些轮以来第一次。
   两个长期红各有一个不同的真因，且**都不是"环境不行"**：
   ① **`gates` = python 探测没覆盖 Pillow**。R7/R8 那两个 python 测试每次红 7 条断言；R8 把根因判成「runner 没有 python 命令」并加了探测，但**runner 上 python 在、Pillow 不在** —— 探测只查 `python -c print(1)`，判定"有 python"后走真跑分支，脚本自己打「需要 Pillow」并 rc=2。R9 的修法是两件一起做：探测命令改成 `import PIL; print(1)`，CI 加 `pip install Pillow`。**不是靠 skip 变绿，是真让它跑起来。**

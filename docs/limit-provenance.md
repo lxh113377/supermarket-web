@@ -24,6 +24,7 @@
 
 | 文件 | 类型 | 值 | 来源类别 | 依据 |
 |---|---|---|---|---|
+| src/utils/assistant-rule.ts | 截断型 | 3 | product | 第 96 轮 R12：AI 导购的本地规则引擎 `suggest()` 取前 3 件在售商品做热销推荐，与后端 `functions/lib/dify.js` 的 `suggest()` **同值同口径**（后端也是 `products.slice(0, 3)`）；两侧一旦不等，演示模式与线上模式推荐的件数会不同，由 `tests/assistantRuleParity.test.js` 的 P2 逐条对账兜住 |
 | src/components/brand/MarketHero.tsx | 截断型 | 3 | product | 首页展台「今日三件」桌面档固定展示 3 件拍立得（v3 设计定式，exhibits 三档位 back/front/side）；随机池再大也只取前 3，档位类名只有三个 |
 | src/components/brand/MarketHero.tsx | 截断型 | 2 | product | 窄档（≤900px，与 CSS 藏第三件的断点同一个数）拍立得两件并排（三件在 320px 互相叠压被 reachability 闸判遮死，实测后收敛为 2）；随机池取前 2 与桌面同源。2026-10-26 第 91 轮把 JS 侧断点从 767 提到 900：旧写法在 768–900px 之间渲染三件而 CSS 只藏到 767 ⇒ 该区间第三件「存在但不可见」 |
 | src/pages/HomePage.tsx | 截断型 | 8 | product | 首页「今日货架」带一次摆 8 件 = 宽档一轨铺满、窄档两行四列的件数上限（1240px 容器 ÷ 140px 下限实测 8 列不横向溢出；**刻意不做横向滚动** —— reduced-motion 闸只纵向滚动，横滑内容会被判「靠位移露出、动画压制后停在视野外」，实测红过一次）。再多就退化成商品列表页的复刻而不是"头几件"；取数按 order 升序，不掺推荐算法 |

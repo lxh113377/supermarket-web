@@ -9,16 +9,17 @@
 
 > **让位指针**：5 个旧轮次节在 `part191.md`（第 91 轮迁出，治同一类贴死）。
 >
-> **在册卷号：1–263**
+> **在册卷号：1–265**
 
 ## 2026-12-03 — 第九十六轮（续）：体量治理 + 部署证据钉死
 > 整段逐字迁至 `07-next-steps.part246.md`。摘要：根目录 267→64 文件（208 件走回收站）；`npx vite build` 绕过 postbuild 致 inline-css 六红（判据对、建法错）；部署卡点钉到字节（`hasToken=false`、`code 10000` 发生在第一次 API 调用）。
 
+## 2026-12-04 — 第九十六轮（R12）：补顾客端 e2e
+> 逐字 `part264`；摘要 `part265`。
+
 ## 2026-12-04 — 第九十六轮（R11）：CI 第一次只剩 deploy 红
-- run 47227093790 / head 89c7f8d：**browser-install / gates / e2e / visual / e2e-cloud-stub 全 success，只剩 deploy failure**。
-- `gates` 长期红的真因：runner 有 python 但没 Pillow（R8 误判成「没 python」）⇒ R9 修探测 + CI 装 Pillow，**不是靠 skip 变绿**。
-- `visual` 长期红的真因：admin 有 0 个 animation、440 个 transition，判据只扫 animation ⇒ R10 扩到 transition 后 225 passed / 0 failed。
-- `deploy` = U-96-1 外部凭据（token 缺 Pages:Edit），实测 `Failed to automatically retrieve account IDs`。**代码面全绿，剩余红只指向一个已知外部卡点。** 逐字 `part263`。
+- run 47227093790：browser-install / gates / e2e / visual / e2e-cloud-stub 全 success，只剩 deploy（= U-96-1 外部凭据，实测 `Failed to automatically retrieve account IDs`）。
+- **「CI 红了」从此可分层读**：四类代码面归我（已全绿），deploy 归外部凭据。逐字 `part263`。
 
 ## 2026-12-04 — 第九十六轮（R10）：一条结构性不可通过的判据
 > 逐字 `part260`；摘要 `part261`。
