@@ -1,5 +1,13 @@
 ## [未发布]
 
+- **第 96 轮 R15：修掉一把尺的结构性缺陷 —— 上限判据此前看不见 17 条后端硬约束（2026-12-04）**：从 R14 留下的一个具体问题出发（`SHELF_SIZE = 8` 明明是一条上限，`limit-provenance` 却完全看不见它），追到 `CONST_RE` 的**结构性错误**：整条正则锚在 `^`，其中 `_MS 那个分支**永远不可能匹配**（`^` 与 ` 同时成立只对空串）。
+  实测后果比预想严重：14 个候选常量里**只认 4 个**。`DEFAULT_TIMEOUT_MS` / `AI_TIMEOUT_MS` / `DIFY_TIMEOUT_MS` / `WEBHOOK_TIMEOUT_MS` 这些字面写着 TIMEOUT 的一个都没纳面，`PAGE_SIZE` / `SHELF_SIZE` / `MOVEMENT_PAGE_MAX` / `POLL_SECONDS` 同样隐形（名字以有意义的词结尾，不以它开头）。
+  重写为三段（前缀 / 后缀 / 中间词）后，判据当场多看见 **17 条后端常量**：**普查 101 项 → 118 项，全部溯源**。其中包含 `MAX_STATEMENT_PAYLOAD_CHARS=90000`、`MAX_INLINE_PRINT_TOTAL_CHARS=2000000`、`MAX_QUANTITY_PER_LINE=99` 这类真实硬约束 —— 它们此前**完全没有登记行**，等于「写了但没人知道为什么是这个数」。
+  逐条补 17 行依据（每行都先读源码确认语义再写，不编）：含「两侧异名同值约束」两对（`AI_TIMEOUT_MS=30000` 必须大于服务端 `DIFY_TIMEOUT_MS=20000`；`SPEC_OPTION_LIMIT=20` 前后端各一份）、「单位换算常量而非阈值」（`DAY_MS=86400000`，登记时说明性质，防下次有人当阈值去调）。
+  顺手修正一处**过期注释**：`functions/lib/actions/events.js` 里写着「判据的形状不含 Math.min 钳位 ⇒ 这两值不另立登记行」，修完 CONST_RE 后该说法已不成立，补上登记。
+  `tests/limitProvenance.test.js` 新增 3 腿守这把尺（总数 34）：R15-a 17 个真实上限常量名必须全命中、R15-b 反向（`userName`/`totalPrice` 这类普通字段名不许被误纳）、R15-c 常量形态项数不许退回 R15 前水位。
+  **负例演习**：把 `CONST_RE` 改回旧值，R15-a 立刻点名 8 个被隐形的常量名、R15-c 报「只剩 18 项」（与 R15 前实测水位一致），14 条断言转红；还原后 34/34 复绿。
+
 - **第 96 轮 R14：首页「今日货架」内容单一 + 体积失控（同一根因，一处改动）（2026-12-04）**：回到性能确认 R7–R13 没让首屏退化时，量出一个真实退化：首屏 251KB / FCP 1180ms（R6 是 167KB / 676ms），六次采样 FCP 352–1012ms、Image 47–91KB，抖动近 3 倍。追下去发现**两件事同一个根因** —— 展台池 R8 已收窄，但首页另一处「今日货架」是
   ```js
   const shelf = [...onSale].sort((a, b) => a.order - b.order).slice(0, 8)

@@ -24,6 +24,23 @@
 
 | 文件 | 类型 | 值 | 来源类别 | 依据 |
 |---|---|---|---|---|
+| functions/lib/actions/events.js | 常量 | EVENT_TIMELINE_LIMIT_DEFAULT=50 | product | 事件时间线单页默认条数。**这段源码原注释说「判据的八类形状不含 Math.min 钳位 ⇒ 不另立登记行」，第 96 轮 R15 修 CONST_RE 后该说法过期**（这两条常量现在能被 AST 分支识别），故补登记。取值 50 是后台流水页一次读着不累的量级，与 MOVEMENT_PAGE_DEFAULT=30 同族但不同表 |
+| functions/lib/actions/events.js | 常量 | EVENT_TIMELINE_LIMIT_MAX=100 | product | 事件时间线单页上限（请求参数经 Math.min 钳到本值，防止一次拉全表）。与 DEFAULT=50 成对：默认 50、调用方可要到 100，再高就拒 |
+| functions/lib/actions/products.js | 常量 | SPEC_OPTION_LIMIT=20 | product | 单个商品的可选规格项上限（口味等）。与前端 `src/components/admin/ProductInlineEditForm.tsx` 的同名常量**同值 20**，两侧各写一份（前端 .tsx / 后端 .js，构建面不同），由 tests 的规格测试守住行为一致 |
+| functions/lib/actions/stats.js | 常量 | DAY_MS=86400000 | product | 一天的毫秒数，用于把时间戳折算成「近 N 天」窗口。**不是可调上限，是单位换算常量**；判据把它纳面是因为名字命中 `_MS$` 后缀 —— 登记在此说明其性质，避免下次有人当阈值去调 |
+| functions/lib/dify.js | 常量 | DIFY_TIMEOUT_MS=20000 | perf | Dify 上游调用的超时。20s 取自「blocking 模式长回复」的实测余量；**前端 AI_TIMEOUT_MS=30000 必须大于它**，否则回答会被前端 AbortController 先掐断（见 src/api/client.ts 同族注释） |
+| functions/lib/notify.js | 常量 | WEBHOOK_TIMEOUT_MS=4000 | perf | Webhook 投递超时。取 4s 的理由是投递是旁路（失败 no-op 不阻断主流程），宁可快速放弃也不让下单链路等它 |
+| functions/lib/stock.js | 常量 | MOVEMENT_PAGE_DEFAULT=30 | product | 库存流水页默认页长。与 `getOrders` 同口径（后台流水一次拉一页，不做全表） |
+| functions/lib/stock.js | 常量 | MOVEMENT_PAGE_MAX=100 | product | 库存流水页单页上限。与 DEFAULT=30 成对：默认 30、请求可要到 100 |
+| src/api/client.ts | 常量 | AI_TIMEOUT_MS=30000 | perf | 前端 AI 请求超时，**必须大于服务端 DIFY_TIMEOUT_MS=20000**（源码注释写明：否则 AI 回答会被前端 AbortController 掐断）。这对值是「两侧异名同值约束」，改任一侧都要看另一侧 |
+| src/api/client.ts | 常量 | DEFAULT_TIMEOUT_MS=15000 | perf | 普通接口前端超时。与 AI_TIMEOUT_MS 分开是为了让 AI 的长回复不被普通接口的短超时连坐 |
+| src/catalogCache.ts | 常量 | CATALOG_CACHE_MAX=200 | perf | 商品目录缓存条数上限。Map 保序 + 超限淘汰最早插入项（近似 FIFO，命中重插等价简易 LRU）；不设上限则长会话下无界增长 |
+| src/components/admin/ProductInlineEditForm.tsx | 常量 | SPEC_OPTION_LIMIT=20 | product | 后端 `functions/lib/actions/products.js` 同名常量的前端对侧，**同值 20**。改一侧必须改另一侧，否则前端放行后端拒绝（或反之） |
+| src/components/OrdersTab.tsx | 常量 | PAGE_SIZE=20 | perf | 后台订单列表分页页长。订单全量渲染在数据量大时卡顿，按页渲染；20 是「一屏能看完且不频繁翻页」的实测折中 |
+| src/db/orders.ts | 常量 | PAGE_SIZE=100 | perf | 增量拉取订单的分页页长（与服务端 getOrders 同口径）。配合 MAX_PAGES=20 ⇒ 单次同步最多 2000 单，是**防止一次拉爆内存**的硬顶 |
+| src/hooks/useInlineConfirm.ts | 常量 | DEFAULT_ARM_TIMEOUT_MS=6000 | product | 内联两步确认的武装超时。6s 是「够人看清提示、又不至于误触后长时间挂着待确认态」的实测值；超时后自动解除武装（刷新不复活，待确认态是瞬时意图） |
+| src/pages/PaymentPage.tsx | 常量 | POLL_SECONDS=5 | perf | 支付页向店里问到账的轮询间隔。5s 是「到账后用户不至于干等」与「别把 /pub 打爆」的折中；源码注释强调与本文件 setInterval 同一个数，写在一处防两处漂移 |
+| src/utils/shelf-selection.ts | 常量 | SHELF_SIZE=8 | product | 首页「今日货架」一次摆 8 件 = 宽档一轨铺满、窄档两行四列（1240px 容器 ÷ 140px 下限实测 8 列不横向溢出；刻意不做横向滚动 —— reduced-motion 闸只纵向滚动）。第 96 轮 R14 把这条上限从 HomePage.tsx 的 slice(0,8) 移到本常量，语义没变；R15 修 CONST_RE 后它才第一次被判据看见 |
 | src/utils/shelf-selection.ts | 体积型 | 32 | product | 第 96 轮 R14：首页「今日货架」的 mid 图体积上限 32KB。取值依据＝展台池阈值 30KB 的同族口径（两者都是「首屏/近首屏图片不许太大」），放宽 2KB 是因为货架在第二屏之后（实测 top≈1832px，`loading=lazy` 使视口外的图根本不加载），可以容纳稍大一点的真实商品图。实测八件合计 90.9KB（旧做法按 order 取头八件为 132.1KB，−31%）；判据 `tests/shelfSelection.test.js` 的 S2/S4 双向核（逐件不超阈值 + 合计必须比老做法省） |
 | src/utils/assistant-rule.ts | 截断型 | 3 | product | 第 96 轮 R12：AI 导购的本地规则引擎 `suggest()` 取前 3 件在售商品做热销推荐，与后端 `functions/lib/dify.js` 的 `suggest()` **同值同口径**（后端也是 `products.slice(0, 3)`）；两侧一旦不等，演示模式与线上模式推荐的件数会不同，由 `tests/assistantRuleParity.test.js` 的 P2 逐条对账兜住 |
 | src/components/brand/MarketHero.tsx | 截断型 | 3 | product | 首页展台「今日三件」桌面档固定展示 3 件拍立得（v3 设计定式，exhibits 三档位 back/front/side）；随机池再大也只取前 3，档位类名只有三个 |

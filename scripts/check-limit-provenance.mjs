@@ -72,7 +72,20 @@ export const SHAPES = {
  * 后者等于把"前端没人管"这件事重新藏回去。
  */
 export const EMPTY_TEST = new Set(['>,0', '>=,1', '<,1', '<=,0'])
-const CONST_RE = /^(MAX|MIN|LIMIT|TOP|TTL|BATCH|_MS$|DAYS|SIZE|WINDOW|RATE_|TIMEOUT)/
+/**
+ * 哪些常量名算「数量/时长/体积上限」。
+ *
+ * 旧写法把整条正则锚在 ^，其中 _MS$ 那个分支永远不可能匹配
+ * （^ 与 $ 同时成立只对空串）。实测后果：DEFAULT_TIMEOUT_MS / AI_TIMEOUT_MS /
+ * DIFY_TIMEOUT_MS / WEBHOOK_TIMEOUT_MS 这些字面写着 TIMEOUT 的常量一个都没纳面；
+ * PAGE_SIZE / SHELF_SIZE / MOVEMENT_PAGE_MAX / POLL_SECONDS 同样隐形
+ * （名字以有意义的词结尾，不以它开头）。
+ *
+ * 第 96 轮 R15 重写为三段（前缀 / 后缀 / 中间词）：
+ * 实测把那 14 个候选从「认 4 个」变成「认 15 个」。
+ * 只认名字不认值 —— 值是不是会砍东西，由人写依据时判断；判据只保证不许隐形。
+ */
+const CONST_RE = /^(MAX|MIN|LIMIT|TOP|TTL|BATCH|DAYS|SIZE|WINDOW|RATE_|TIMEOUT)|_(MS|SIZE|MAX|MIN|SECONDS|DAYS|LIMIT|DEFAULT)$|(PAGE|SHELF|BATCH|WINDOW)_[A-Z]/
 
 /**
  * 取数面（单点声明）：第十八轮 M6 起含前端。

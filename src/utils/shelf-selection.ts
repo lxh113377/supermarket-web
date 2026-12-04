@@ -36,7 +36,7 @@ export const SHELF_SIZE = 8
  *
  * 规则：按子类分组 → 每组内部按体积升序 → 轮询取件。
  * 这样既不会一屏全是饮料，也不会把大图排到前面。
- * 
+ *
  * @param items 在售商品（必须已按字节数标注 kb；无图或超 MAX_SHELF_BYTES 的由调用方先滤掉）
  */
 export function pickShelf<T extends { order: number; name: string; subs: string[]; kb: number }>(

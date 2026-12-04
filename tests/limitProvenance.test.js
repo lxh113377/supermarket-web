@@ -349,3 +349,61 @@ describe('C10 件数上限换算核 / C11 定义断言核', () => {
       '解析不到却返回数字 ⇒ 又是按 0 放过').toBe(null)
   })
 })
+
+// ─────────────────────────────────────────────────────────────
+// 第 96 轮 R15：常量名识别（CONST_RE）的反向验证。
+//
+// 起因是一手实测：`SHELF_SIZE = 8` 明明是一条上限，判据却完全看不见它。
+// 追下去发现旧 CONST_RE 把整条正则锚在 ^，其中 `_MS$` 那个分支**永远不可能匹配**
+// （^ 与 $ 同时成立只对空串）——于是 DEFAULT_TIMEOUT_MS / AI_TIMEOUT_MS / DIFY_TIMEOUT_MS /
+// WEBHOOK_TIMEOUT_MS 这些字面写着 TIMEOUT 的常量一个都没纳面，
+// PAGE_SIZE / SHELF_SIZE / MOVEMENT_PAGE_MAX / POLL_SECONDS 同样隐形。
+//
+// 修完 CONST_RE 后判据当场多看见 17 个后端常量（118 项 vs 101 项）。
+// 下面这几条守的就是"它别再瞎回去"。
+describe('常量名识别：上限类常量不许隐形（R15 修的那把尺）', () => {
+  /** 直接对 CONST_RE 的行为断言 —— 用真实存在的常量名当样本，不编看不出处的名字 */
+  const mustMatch = [
+    'SHELF_SIZE',            // 本轮起因
+    'MAX_SHELF_BYTES',
+    'PAGE_SIZE',
+    'MOVEMENT_PAGE_MAX',
+    'MOVEMENT_PAGE_DEFAULT',
+    'POLL_SECONDS',
+    'DEFAULT_TIMEOUT_MS',    // 旧正则的 _MS$ 分支永远不匹配，这类全靠后缀段
+    'AI_TIMEOUT_MS',
+    'DIFY_TIMEOUT_MS',
+    'WEBHOOK_TIMEOUT_MS',
+    'DEFAULT_ARM_TIMEOUT_MS',
+    'MAX_SUBMISSION_FILES',
+    'MIN_DELIVERY_AMOUNT',
+    'CATALOG_CACHE_MAX',
+    'SPEC_OPTION_LIMIT',
+    'EVENT_TIMELINE_LIMIT_MAX',
+    'BATCH_UPDATE_CHUNK',
+  ]
+
+  it('R15-a 上限类常量名全部命中（含纯后缀形态）', () => {
+    const src = readFileSync('scripts/check-limit-provenance.mjs', 'utf8')
+    const line = /^const CONST_RE = (\/.*\/)$/m.exec(src)
+    expect(line, 'CONST_RE 定义没找到 ⇒ 本判据在读空气').not.toBeNull()
+    const RE = eval(line[1]) // eslint-disable-line no-eval
+    const miss = mustMatch.filter((n) => !RE.test(n))
+    expect(miss, '这些上限类常量名又被判据隐形的了：' + miss.join(', ')).toEqual([])
+  })
+
+  it('R15-b 反向：明显不是上限的名字不该被误纳（否则只会造噪声行）', () => {
+    const src = readFileSync('scripts/check-limit-provenance.mjs', 'utf8')
+    const RE = eval(/^const CONST_RE = (\/.*\/)$/m.exec(src)[1]) // eslint-disable-line no-eval
+    const mustNot = ['userName', 'totalPrice', 'orderId', 'isEnabled', 'createdAt']
+    const bad = mustNot.filter((n) => RE.test(n))
+    expect(bad, '这些普通字段名被当成上限了：' + bad.join(', ')).toEqual([])
+  })
+
+  it('R15-c 真仓：常量形态的项数不能退回 R15 之前的水位（101 项时的 18 条常量）', () => {
+    const all = real()
+    const consts = all.items.filter((x) => x.shape === '常量')
+    // R15 前实测 18 条；修完 35 条。留余量到 30：允许删件，不许整体瞎回去。
+    expect(consts.length, '常量形态只剩 ' + consts.length + ' 项 ⇒ CONST_RE 或 AST 分支退化了').toBeGreaterThanOrEqual(30)
+  })
+})
