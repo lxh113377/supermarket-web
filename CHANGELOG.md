@@ -1,5 +1,18 @@
 ## [未发布]
 
+- **第 97 轮 R2（文档口径）：修两处体积口径漂移，预算数字改走真相源引用（2026-12-10）**：
+  `docs/governance/体量治理规范.md:60` 的咬合表仍写 `firstLoadJs 95KB / firstLoadCss 12KB`，
+  与门禁 `scripts/check-bundle-size.mjs` 的 BUDGET（100/30/300）不符；这类"写死的数字"没有判据守，
+  `verify:docs` 的 F3 只守 `docs/ARCHITECTURE.md` 里的 `≤NKB`，不守治理表。
+  改法：治理表改为 `100KB / 30KB / 300KB（真相源 scripts/check-bundle-size.mjs 的 BUDGET）`，
+  把数值指向真相源而非复写，避免下一轮预算调整再次漂移。
+  `docs/ARCHITECTURE.md:91` 的实测快照 `95.3/28.7/66.0` 已过期（R1 改口径后 CSS 降为 14.8KB），
+  更新为 `2026-12-06 实测 95.7/14.8/66.0` 并带日期 + 指向第 97 轮 R1；
+  实测值随手抄会随每次 build 变，不注册成"必须等值"判据（否则天天假红），改为带日期快照。
+  dist 因源文件 mtime 触发陈旧 24 秒，fresh `npm run build` 后 dist-fresh rc=0。
+  复跑全绿：`verify:docs` 14 项 / `verify:governance` 12/0/0（F11 文档现值 0 处不符）/
+  `check:doc-commands` 7/7 / `check:size` 3/3 / `verify:inline-css` / `verify:structure`；
+  本轮只改两份 md、不进前端源码，产物内容与线上一致，部署 N/A。
 - **第 97 轮 R1（体积门禁口径）：首屏 CSS 从「30.0KB 假红」校准为 14.8KB 真绿（2026-12-06）**：fresh build 后 `check:size` 仍红，精确复算首屏 CSS = boot shell 内联 547B + critical 内联 14630B + lazy.css 15553B = **30730B**，预算 30720B，**只超 10 字节**。根因不是产物过期、不是 URL 重复计数，是门禁把**非阻塞**样式算进首屏：lazy CSS 以 `media="print"` 异步挂载、入口 JS 切 `media=all`（`split-critical-css.mjs` 不用 `onload` 是为守 CSP `script-src 'self'`），另有 `<noscript>` 兜底 link；这些都不阻塞首屏渲染。critical 与 lazy 是同一份源 CSS 的互斥补集，两者都计入会让预算对「critical 内联 + lazy 异步」的 FCP 优化完全无感，且 gzip 分流使总量高于单流。
   改法只动测量口径、不抬预算（BUDGET.firstLoadCss 仍 30KB）：新增 `firstScreenStylesheetUrls(html)`，先剥掉整个 `<noscript>` 块，再以完整 `<link ...>` 标签判定 `media=print` 并排除（旧 regex 只匹配到 `href` 闭引号，根本看不到后面的 `media` 属性）。另把自检补成**端到端**：直接对含「普通 link + media=print + noscript 兜底」的样本文本走生产同一条提取路径，必须只剩普通 link —— 此前第一版自检把完整 noscript 字符串塞给只收 `<link>` 的 helper，属假绿，已在注释与自检里钉死。
   实测：首屏 CSS **30730B → 15177B（14.8KB）**，`check:size` 3/3 PASS；变异测试把 lazy link 改回阻塞（去 media）立刻判红（2/3 FAIL，仍报 30.0KB），证明判据有牙。复跑 check:dist-fresh / check:cycles / verify:contract / verify:structure / check:doc-commands / verify:docs / verify:inline-css / check:gate-teeth 全绿。

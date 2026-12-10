@@ -75,3 +75,27 @@
 - 通道：本机 git HTTPS 出站全断 → 走 GitHub REST API 推提交（blobs→trees→commits→ref），远端 sha 与本地逐字节相等。
 - 证据：_incoming/rust-deploy/DEPLOY-CLOSED.md；台账三卷 part697。
 - 残留：新 token 无 Pages:Edit（禁替换 CI secret）；/images/71.webp 的 D1 image 字段空串。
+
+---
+
+## R1 收口 — 2026-12-10（goal-1fc95421 · Round 1 · 首屏 CSS 门禁口径）
+
+- 方向（与既有 Rust goal 不同轴，不覆盖上文）：校准首屏 CSS 体积门禁的测量口径。
+- 根因：门禁把非阻塞的 media=print lazy.css 与 <noscript> 兜底计入首屏，30730B 比预算 30720B 仅超 10B 而假红；critical 与 lazy 是互斥补集。
+- 修法：scripts/check-bundle-size.mjs 新增 firstScreenStylesheetUrls(html)，剥 <noscript>、按完整 <link> 识别并排除 media=print；预算未抬。自检改端到端走生产路径，保留负例。
+- 实测：首屏 CSS 30730B→15177B（14.8KB）；check:size 3/3；8 门全绿；变异证明判据有牙。
+- 交付：commit 95fb2ed（仅 CHANGELOG.md + scripts/check-bundle-size.mjs）。改动不进 dist，线上 pages.dev/github.io 均 200，无需重部署。
+- 受阻（客观外部凭据缺口，不回抛）：wrangler whoami=token 过期、gh auth status=未登录、git credential fill=rc128；CI push 通道不可用。下一步=待有凭证时补 push/dispatch，不阻塞本轮（产物无变化）。
+- 回滚：git revert 95fb2ed。
+- 教训：外层 DECOMPOSE.md（未跟踪）曾被误覆盖丢失 r102 原文；后续一律追加不覆盖。
+
+## R2 收口 — 2026-12-10（goal-1fc95421 · Round 1 · 文档口径漂移）
+- 方向（与 R1 正交）：修文档里的体积口径漂移，不碰业务代码、不碰判据本体。
+- 根因：体量治理规范咬合表写 firstLoadJs 95KB / firstLoadCss 12KB，与 BUDGET 100/30/300 不符；
+  ARCHITECTURE.md 实测快照 95.3/28.7/66.0 在 R1 改口径后过期（CSS 实为 14.8KB）。verify:docs 的 F3 不守这两项。
+- 修法：治理表改为 100/30/300 并指向真相源 scripts/check-bundle-size.mjs 的 BUDGET（不复写数字）；
+  架构实测值改 2026-12-06 快照 95.7/14.8/66.0 并带日期 + 指向 R1。实测值随 build 变，不注册成必须等值判据（防天天假红）。
+- 验证：fresh build rc=0；dist-fresh rc=0；verify:docs 14 / verify:governance 12-0-0 / check:doc-commands 7/7 /
+  check:size 3/3 / verify:inline-css / verify:structure 全绿。
+- 交付：只改 docs/governance/体量治理规范.md + docs/ARCHITECTURE.md + CHANGELOG.md，不进 dist，部署 N/A。
+- 回滚：git revert <R2 commit>。

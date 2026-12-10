@@ -88,7 +88,7 @@ functions/lib/
 | 后端契约 | `verify-backend.mjs`（node:sqlite 模拟 D1） | 212 断言：鉴权/限流/状态机/审计/写失效 + 每 action SQL 语句峰值基线（`docs/sql-baseline.json`） |
 | 依赖 license | `check-licenses.mjs` | 生产树 GPL/LGPL/AGPL/SSPL/Elastic 与未知许可一律拦 |
 | CHANGELOG | `check-changelog.mjs` | 触及 `src\|functions` 却没写变更记录 → 红（`--relaxed` 留 warning 逃生门） |
-| 体积 | `check-bundle-size.mjs` | 首屏 JS ≤100KB / CSS ≤30KB / 单 chunk ≤300KB（gzip 预算，实测 95.3/28.7/66.0） |
+| 体积 | `check-bundle-size.mjs` | 首屏 JS ≤100KB / CSS ≤30KB / 单 chunk ≤300KB（gzip 预算；2026-12-06 实测 95.7/14.8/66.0，口径见「第 97 轮 R1」） |
 | e2e | playwright（演示模式 26 用例 + 假桩后端 9 用例） | 下单链路 + 管理端流转 + 云端模式看板/取数链 |
 | 部署 | CI 六步 + 双端发布 + 冒烟 + 失败回滚 + 每日探活 | 见 `.github/workflows/` |
 
