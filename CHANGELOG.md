@@ -1,5 +1,9 @@
 ## [未发布]
 
+- **第 97 轮 R1（体积门禁口径）：首屏 CSS 从「30.0KB 假红」校准为 14.8KB 真绿（2026-12-06）**：fresh build 后 `check:size` 仍红，精确复算首屏 CSS = boot shell 内联 547B + critical 内联 14630B + lazy.css 15553B = **30730B**，预算 30720B，**只超 10 字节**。根因不是产物过期、不是 URL 重复计数，是门禁把**非阻塞**样式算进首屏：lazy CSS 以 `media="print"` 异步挂载、入口 JS 切 `media=all`（`split-critical-css.mjs` 不用 `onload` 是为守 CSP `script-src 'self'`），另有 `<noscript>` 兜底 link；这些都不阻塞首屏渲染。critical 与 lazy 是同一份源 CSS 的互斥补集，两者都计入会让预算对「critical 内联 + lazy 异步」的 FCP 优化完全无感，且 gzip 分流使总量高于单流。
+  改法只动测量口径、不抬预算（BUDGET.firstLoadCss 仍 30KB）：新增 `firstScreenStylesheetUrls(html)`，先剥掉整个 `<noscript>` 块，再以完整 `<link ...>` 标签判定 `media=print` 并排除（旧 regex 只匹配到 `href` 闭引号，根本看不到后面的 `media` 属性）。另把自检补成**端到端**：直接对含「普通 link + media=print + noscript 兜底」的样本文本走生产同一条提取路径，必须只剩普通 link —— 此前第一版自检把完整 noscript 字符串塞给只收 `<link>` 的 helper，属假绿，已在注释与自检里钉死。
+  实测：首屏 CSS **30730B → 15177B（14.8KB）**，`check:size` 3/3 PASS；变异测试把 lazy link 改回阻塞（去 media）立刻判红（2/3 FAIL，仍报 30.0KB），证明判据有牙。复跑 check:dist-fresh / check:cycles / verify:contract / verify:structure / check:doc-commands / verify:docs / verify:inline-css / check:gate-teeth 全绿。
+
 - **第 96 轮 R31–R32：两条「待议」查到底，一条改判、一条证伪（2026-12-04）**：
   **① serif 拆包从「ROI 不够」改判为「方案不成立」**——实测 `document.fonts` + 字体请求（390×844 DPR3）：首屏只加载 2 个字体共 51.7KB（bricolage 40.4 + serif-a 11.3），**s1~s6 与 ext 全部 unloaded**。首屏 92 个 CJK 字形只有 25 个落在 A 包的 unicode-range，其余 67 个根本不用该字体渲染；而首屏 H1「把日常，过得有滋味。」A 包 **10/10 全覆盖**。⇒ A 包是 H1 的精选包，不是装多了；拆掉换不来正确性，只会让 H1 的字在回退期改用系统字体。
   **② 货架图「DPR3 被放大 3 倍」是测量假象，srcset 本来就对**——R31 量到 `naturalWidth=163` 就判模糊，实测同 URL 独立加载是 520px：Chrome 对 srcset 宽度候选返回**密度校正后**的 naturalWidth（520/3.19=163）。改用「选中哪个档」判：DPR1/2 → `sm/400w`（172 槽位，400 ≥ 172/344）、DPR3 → `mid/520w`（需 516，520 ≥ 516），**三档全对**。该坑写进 `src/utils/images.ts` 注释并由 W6 腿守住。

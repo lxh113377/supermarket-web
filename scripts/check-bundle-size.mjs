@@ -3,8 +3,10 @@
  * 产物体积预算门禁（对标 P1-B2）
  *
  * 之前只有 vite 的 `chunkSizeWarningLimit: 800`（仅告警、不阻断），体积可以悄悄回归。
- * 本脚本从 dist/index.html 解析出**首屏真正会下载**的资源（入口 script + modulepreload + stylesheet），
- * 用 gzip 后体积比对预算，超阈值即 exit 1。
+ * 本脚本从 dist/index.html 解析出**首屏渲染阻塞**的资源（入口 script + modulepreload +
+ * 阻塞 stylesheet + 内联 <style>），用 gzip 后体积比对预算，超阈值即 exit 1。
+ * 注意：以 media="print" 异步挂载、入口 JS 再切 media=all 的 lazy CSS，以及 <noscript>
+ * 兜底 link，都不阻塞首屏渲染，不计入首屏 CSS（它们仍会被下载，只是不属首屏预算口径）。
  *
  *   node scripts/check-bundle-size.mjs             # 按预算校验（需先 npx vite build）
  *   node scripts/check-bundle-size.mjs --baseline  # 打印实测值并给出建议预算（实测 ×1.15）
@@ -56,11 +58,37 @@ if (!existsSync(htmlPath)) {
   process.exit(1)
 }
 
+/**
+ * 首屏 CSS 只数"会阻塞首屏渲染"的样式：
+ *  - 构建期 critical CSS 已内联进 <style>，计入；
+ *  - 其余 (lazy) 以 media="print" 异步挂载、入口 JS 再切 media=all，并有 <noscript> 兜底。
+ *    两条路径都不阻塞首屏渲染，也不在首屏生效，不属于"首屏 CSS"，必须排除。
+ * critical 与 lazy 是同一份源 CSS 的互补分片（合计 = 原 CSS）。两者都计入的话，
+ * 预算对"critical 内联 + lazy 异步"这个 FCP 优化完全无感，且 gzip 分流后总量反而更高。
+ */
+function isFirstScreenStylesheet(tag) {
+  const media = /\bmedia\s*=\s*["']([^"']+)["']/i.exec(tag)?.[1]?.trim() || ''
+  if (/^print\b/i.test(media)) return false
+  return true
+}
+
+function firstScreenStylesheetUrls(html) {
+  // <noscript> 兜底 link 只在禁用 JS 时生效，不算首屏阻塞样式，整块先剥掉。
+  const withoutNoscript = html.replace(/<noscript[\s\S]*?<\/noscript>/gi, '')
+  const urls = []
+  for (const m of withoutNoscript.matchAll(/<link[^>]*rel=["']stylesheet["'][^>]*>/gi)) {
+    if (!isFirstScreenStylesheet(m[0])) continue
+    const h = /\bhref\s*=\s*["']([^"']+)["']/i.exec(m[0])?.[1]
+    if (h) urls.push(h)
+  }
+  return urls
+}
+
 const html = readFileSync(htmlPath, 'utf8')
 const refs = new Set()
 for (const m of html.matchAll(/<script[^>]+src="([^"]+)"/g)) refs.add(m[1])
 for (const m of html.matchAll(/<link[^>]+rel="modulepreload"[^>]+href="([^"]+)"/g)) refs.add(m[1])
-for (const m of html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g)) refs.add(m[1])
+for (const u of firstScreenStylesheetUrls(html)) refs.add(u)
 
 const gz = (p) => gzipSync(readFileSync(p)).length
 const rel = (u) => join(dist, u.replace(/^\.?\//, ''))
@@ -108,6 +136,34 @@ if (process.argv.includes('--baseline')) {
   console.log(`[bundle-size] 建议预算（×1.15）：firstLoadJs=${Math.ceil((firstJs * 1.15) / 1024)}KB firstLoadCss=${Math.ceil((firstCss * 1.15) / 1024)}KB largestChunk=${Math.ceil(((largest?.gz || 0) * 1.15) / 1024)}KB`)
   process.exit(0)
 }
+
+
+// 自检：判定必须精确排除非阻塞样式、同时保留普通样式表 —— 任一方向错就 fail-closed。
+// 逐标签测 isFirstScreenStylesheet（media=print 的各种写法），再端到端走生产同一条
+// firstScreenStylesheetUrls(html) 路径，覆盖 <noscript> 兜底与 media=print 两种排除。
+(() => {
+  const pos = [
+    '<link rel="stylesheet" href="./assets/index.css">',
+    '<link href="/a.css" rel="stylesheet" />',
+  ]
+  const neg = [
+    '<link id="lazy-css" rel="stylesheet" href="./assets/lazy.css" media="print">',
+    '<link rel="stylesheet" href="/x.css" media="print and (min-width:100px)">',
+  ]
+  const bad = [...pos.filter(t => !isFirstScreenStylesheet(t)), ...neg.filter(t => isFirstScreenStylesheet(t))]
+  // 端到端：自检必须走与生产完全相同的提取路径，覆盖 noscript 兜底与 media=print 两种排除。
+  const sample = [
+    '<link rel="stylesheet" href="/block.css">',
+    '<link id="lazy-css" rel="stylesheet" href="/lazy.css" media="print">',
+    '<noscript><link rel="stylesheet" href="/lazy.css"></noscript>',
+  ].join('\n')
+  const urls = firstScreenStylesheetUrls(sample)
+  if (urls.length !== 1 || urls[0] !== '/block.css') bad.push('firstScreenStylesheetUrls: ' + JSON.stringify(urls))
+  if (bad.length) {
+    console.error('[bundle-size] 自检失败：首屏样式判定不正确 ⇒ ' + bad.join(' | '))
+    process.exit(2)
+  }
+})()
 
 let fail = 0
 const check = (ok, msg) => {
