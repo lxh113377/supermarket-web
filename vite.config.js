@@ -8,7 +8,7 @@ function swVersionPlugin() {
   return {
     name: 'sw-version-inject',
     closeBundle() {
-      const swPath = path.resolve(__dirname, 'dist/sw.js')
+      const swPath = path.resolve(import.meta.dirname, 'dist/sw.js')
       try {
         let content = readFileSync(swPath, 'utf-8')
         const version = `sm-v${Date.now()}`
@@ -143,7 +143,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, 'src'),
+      '@': path.resolve(import.meta.dirname, 'src'),
     },
   },
   build: {

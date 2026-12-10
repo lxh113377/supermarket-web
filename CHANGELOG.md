@@ -1,5 +1,15 @@
 ## [未发布]
 
+- **第 97 轮 R3（构建配置现代化）：把 vite.config.js 两处 CommonJS `__dirname` 换成 `import.meta.dirname`，消除 native config loader 兼容性警告（2026-12-10）**：
+  `npm run build` 长期出现非阻断警告 `__dirname (vite.config.js:11:35). Use import.meta.dirname instead`，
+  来自 Vite 8 的 `configLoader: 'native'`（将来成为默认）对 CommonJS 遗留写法的提示。
+  改法：`swVersionPlugin.closeBundle()` 的 `dist/sw.js` 路径与 `resolve.alias['@']` 的 `src` 路径两处
+  `path.resolve(__dirname, ...)` → `path.resolve(import.meta.dirname, ...)`。项目声明 Node >=22，
+  `import.meta.dirname` 可用；不用环境变量屏蔽警告。
+  实测：fresh build rc=0，原生 loader 警告消失，其余仅 npm 自身无关环境告警；
+  `check:size` 3/3、`check:dist-fresh` PASS、`verify:inline-css`、`check:doc-commands` 7/7、
+  `verify:docs` 14 项、`verify:governance` 12/0/0 全绿；dist 无 Git 跟踪改动。
+  纯配置写法现代化，产物内容不变，部署 N/A。回滚：git revert 本轮 commit。
 - **第 97 轮 R2（文档口径）：修两处体积口径漂移，预算数字改走真相源引用（2026-12-10）**：
   `docs/governance/体量治理规范.md:60` 的咬合表仍写 `firstLoadJs 95KB / firstLoadCss 12KB`，
   与门禁 `scripts/check-bundle-size.mjs` 的 BUDGET（100/30/300）不符；这类"写死的数字"没有判据守，

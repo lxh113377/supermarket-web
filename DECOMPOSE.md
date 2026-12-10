@@ -99,3 +99,10 @@
   check:size 3/3 / verify:inline-css / verify:structure 全绿。
 - 交付：只改 docs/governance/体量治理规范.md + docs/ARCHITECTURE.md + CHANGELOG.md，不进 dist，部署 N/A。
 - 回滚：git revert <R2 commit>。
+
+## R3（第 97 轮 · Vite native config loader 消除 __dirname 警告）
+- 方向：与 R1（CSS 测量口径）、R2（文档口径）正交的技术债——ESM 的 vite.config.js 里用 CommonJS 遗留 __dirname。
+- 基线：fresh build rc=0，但有非阻断警告 `__dirname (vite.config.js:11:35). Use import.meta.dirname instead`；将来 Vite native loader 默认化后该写法不再受支持。
+- 修法：vite.config.js 两处 __dirname（:11 swVersionPlugin 的 dist/sw.js 路径、:146 alias @ 的 src 路径）改为 import.meta.dirname。Node >=22 已满足，Vite 官方推荐口径。
+- 验收：fresh build 不再出现该警告；check:size / doc-commands / dist-fresh 及相关门禁全绿；dist 不进本轮提交（产物内容不变）。
+- 回滚：git revert <R3 commit>。
