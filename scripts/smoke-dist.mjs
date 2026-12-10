@@ -34,6 +34,26 @@ const DIST = process.env.SMOKE_DIST ? join(ROOT, process.env.SMOKE_DIST) : join(
 /** 一旦要豁免，必须在这里写具名理由，且每条都要能被下面的 R1 打印出来。 */
 export const KNOWN_NOISE = []
 
+/**
+ * 选择 playwright 浏览器通道（第 98 轮 R8）。
+ * 显式 SMOKE_CHANNEL 优先（尊重 CI/调用方的确定选择）；未设置时按候选顺序探测本机已装浏览器，
+ * 找到第一个返回其 channel；全都没有 ⇒ 回退 'chrome'（保留旧行为，fatal 文案会提示怎么指定）。
+ * 只影响「用哪个浏览器打开 dist」，R1–R4 判据与退出码语义一律不改。
+ * 抽成纯函数（env / exists 可注入）是为了让特征化测试无需真浏览器即可钉住优先级。
+ */
+export function resolveBrowserChannel(env = process.env, exists = existsSync) {
+  const explicit = (env.SMOKE_CHANNEL || '').trim()
+  if (explicit) return explicit
+  const pf = env.ProgramFiles || 'C:/Program Files'
+  const pf86 = env['ProgramFiles(x86)'] || 'C:/Program Files (x86)'
+  const candidates = [
+    { channel: 'chrome', paths: [pf + '/Google/Chrome/Application/chrome.exe', pf86 + '/Google/Chrome/Application/chrome.exe'] },
+    { channel: 'msedge', paths: [pf86 + '/Microsoft/Edge/Application/msedge.exe', pf + '/Microsoft/Edge/Application/msedge.exe'] },
+  ]
+  for (const c of candidates) if (c.paths.some((x) => exists(x))) return c.channel
+  return 'chrome'
+}
+
 /** 与 Cloudflare Pages 同口径的静态服务器（文本资源走 br）。 */
 async function serve() {
   const http = await import('node:http')
@@ -78,10 +98,12 @@ export async function runSmoke() {
   let server, port, browser
   try {
     const s = await serve(); server = s.server; port = s.port
-    browser = await chromium.launch({ channel: process.env.SMOKE_CHANNEL || 'chrome', args: ['--no-sandbox'] })
+    const channel = resolveBrowserChannel()
+    browser = await chromium.launch({ channel, args: ['--no-sandbox'] })
   } catch (e) {
     if (server) server.close()
-    return { rows, fatal: '起不来浏览器/服务器：' + String(e.message || e).split('\n')[0] }
+    return { rows, fatal: '起不来浏览器/服务器（当前通道 ' + resolveBrowserChannel() + '）：' +
+      String(e.message || e).split('\n')[0] + ' ⇒ 可设 SMOKE_CHANNEL=chrome|msedge 显式指定已装浏览器' }
   }
 
   const violations = []

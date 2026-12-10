@@ -1,5 +1,21 @@
 ## [未发布]
 
+- **第 98 轮 R8（诊断体验）：冒烟脚本浏览器通道自动探测回退，消除无 Chrome 机器的 UNVERIFIED 假阴性（2026-12-10）**：
+  `npm run verify:smoke-dist` 在本机长期返回 rc=2 / UNVERIFIED、stdout 只有换行，
+  而 R1–R4 检查项毫无输出；根因是 `scripts/smoke-dist.mjs` 默认写死 `channel: 'chrome'`，
+  本机无 Chrome 却有 Edge（`C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`），
+  属于环境假阴性而非产物缺陷——手动 `$env:SMOKE_CHANNEL='msedge'` 直跑即 4/4 PASS。
+  改法：新增纯函数 `resolveBrowserChannel(env, exists)`，显式 `SMOKE_CHANNEL` 最高优先，
+  未设置时按 chrome → msedge 探测 ProgramFiles 与 ProgramFiles(x86) 安装路径，全无则回退 
+  chrome 保留旧行为；fatal 文案追加当前通道与 `SMOKE_CHANNEL=chrome|msedge` 提示。
+  R1–R4 判据、退出码（0=PASS/1=断言失败/2=UNVERIFIED）与 dist 服务口径均不变，
+  只改变「用哪个已安装浏览器打开 dist」。
+  实测：无 env 直跑从 UNVERIFIED rc=2 变为 GATE-PASS 4/4；显式 `SMOKE_CHANNEL=chrome` 
+  无 Chrome 时仍 UNVERIFIED rc=2；显式 `SMOKE_CHANNEL=msedge` 4/4 PASS。
+  新增特征化测试 `tests/smokeChannel.test.js`（5 例：显式优先/带空白 trim/chrome 优先/仅 Edge 回退/全无回退）。
+  全套门禁绿（typecheck / size / smoke-dist / judge-side-effects / contract 49 项 / sbom / build）。
+  产物字节不变、dist 无 Git 跟踪改动，部署 N/A。
+  回滚：`git checkout HEAD -- scripts/smoke-dist.mjs` 并删除 `tests/smokeChannel.test.js`，或直接 `git revert` 本轮 commit。
 - **第 97 轮 R7（门禁数据治理）：judge-side-effects 登记册刷新，修复 S3 双向对账长期红（2026-12-10）**：
   `npm run check:judge-side-effects` 长期 6/7 红（verdict=RED）：S3 实测被碰过的产物 6 个、册里登记 5 个，
   根因是第 95 轮续新增的 `scripts/check-api-doc.mjs --write` 实测会写 `docs/API.md`，

@@ -134,3 +134,11 @@
 - 验收：`check:judge-side-effects` 7/7 绿；登记册 observed_utc 刷新、check-api-doc entry 含 docs/API.md；全套门禁绿；dist 不进提交。
 - 回滚：`git checkout HEAD -- docs/judge-side-effects.json` 或 `git revert <R7 commit>`。
  - 提交前 pre-commit 的 doc-commands 计数因 CHANGELOG 新增命令提及漂 2 条（449→451/434→436），跑 `node scripts/check-doc-commands.mjs --update` 重生登记册后 7/7 绿。
+
+## R8（第 98 轮 · 冒烟脚本浏览器通道回退）
+
+- 方向：与 R1（CSS 口径）、R2（文档口径）、R3（Vite ESM）、R4（类型债务）、R5（门禁降噪）、R6（依赖清理）、R7（登记册欠账）正交的本地验证体验改进——修 UNVERIFIED 环境假阴性，可回滚。
+- 根因：`scripts/smoke-dist.mjs` 默认写死 `channel: 'chrome'`；本机无 Chrome 但有 Edge（C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe）。未设 `SMOKE_CHANNEL` 时 playwright 直接 launch 失败 ⇒ fatal ⇒ GATE-UNVERIFIED rc=2，实际产物用 Edge 配 `SMOKE_CHANNEL=msedge` 实跑 4/4 全绿。这是环境假阴性而非产物缺陷。
+- 修法：在 launch 前按 `SMOKE_CHANNEL || 探测 chrome || 探测 msedge` 选通道；显式 env 优先、无 env 时按已知路径探测本机已装浏览器；R1–R4 判据、退出码语义、dist 服务器一律不改；失败 fatal 文案补上可用通道提示。
+- 验收：无 env 时本机直跑 `node scripts/smoke-dist.mjs` 从 UNVERIFIED rc=2 变 GATE-PASS 4/4；显式 `SMOKE_CHANNEL=chrome` 仍按原路径（无 Chrome 则 UNVERIFIED 属预期）；特征化测试钉住选择优先级与"不碰判据"；全套门禁绿、产物字节不变、dist 不进提交。
+- 回滚：`git revert <R8 commit>` 或 `git checkout HEAD -- scripts/smoke-dist.mjs tests/...`。
