@@ -3,6 +3,8 @@
 // option 形态本身在 src/utils/chartOptions.ts（纯函数，可直测）；聚合纯函数（buildRangeData 等）
 // 已下沉服务端 functions/lib/actions/stats.js。此处只管"实例什么时候建、什么时候重绘"这类副作用。
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import type { EChartsType } from 'echarts/core'
+type EChartsCore = typeof import('echarts/core')
 import {
   buildPieOption,
   buildReviewOption,
@@ -19,11 +21,9 @@ export function useDashboardCharts(d: ChartData) {
   const reviewRef = useRef<HTMLDivElement>(null)
   const pieRef = useRef<HTMLDivElement>(null)
   const topRef = useRef<HTMLDivElement>(null)
-  // 平台边界：echarts 类型来自动态模块，此处放宽为 any（与既有约定一致）
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const echartsRef = useRef<any>(null)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const chartsRef = useRef<Record<string, any>>({})
+  // ECharts 官方实例类型；动态 import 后由 core 模块赋值
+  const echartsRef = useRef<EChartsCore | null>(null)
+  const chartsRef = useRef<Record<string, EChartsType>>({})
   // echarts 就绪标志：动态 import 完成后置 true，驱动 setOption effect 重跑（修复就绪竞态）
   const [chartsReady, setChartsReady] = useState(false)
 
@@ -93,6 +93,7 @@ export function useDashboardCharts(d: ChartData) {
       window.removeEventListener('resize', onResize)
       Object.values(chartsRef.current).forEach((c: { dispose: () => void }) => c?.dispose())
       chartsRef.current = {}
+      echartsRef.current = null
     }
   }, [])
 

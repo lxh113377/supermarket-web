@@ -106,3 +106,10 @@
 - 修法：vite.config.js 两处 __dirname（:11 swVersionPlugin 的 dist/sw.js 路径、:146 alias @ 的 src 路径）改为 import.meta.dirname。Node >=22 已满足，Vite 官方推荐口径。
 - 验收：fresh build 不再出现该警告；check:size / doc-commands / dist-fresh 及相关门禁全绿；dist 不进本轮提交（产物内容不变）。
 - 回滚：git revert <R3 commit>。
+
+## R4（第 97 轮 · useDashboardCharts echarts 实例类型债务消除）
+ - 方向：与 R1（CSS 测量口径）、R2（文档口径）、R3（Vite ESM 配置）正交的应用代码质量——strict TS 下两处 any 削弱类型安全。
+ - 根因：src/hooks/useDashboardCharts.ts 的 echartsRef=useRef<any>(null) 与 chartsRef=useRef<Record<string,any>>({}) 在 cleanup 直接用 c.resize()/c.dispose()，编译期无法校验实例形态；echarts/core 官方导出 EChartsType 可用。
+ - 修法：改用 EChartsType 精确类型（实例与集合），cleanup 追加 echartsRef.current=null 避免重挂载残留已 dispose 引用；保持运行时行为零变化。
+ - 验收：npm run typecheck rc=0；dashboardChartsHook.test.tsx + chartOptions.test.ts 全绿；npm run build rc=0 且产物字节不变；全套门禁绿；dist 不进提交。
+ - 回滚：git revert <R4 commit>。

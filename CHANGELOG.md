@@ -1,5 +1,14 @@
 ## [未发布]
 
+- **第 97 轮 R4（代码质量）：消除 useDashboardCharts 的 ECharts 实例类型债务（2026-12-10）**：
+  `src/hooks/useDashboardCharts.ts` 里 `echartsRef=useRef<any>(null)` 与 `chartsRef=useRef<Record<string,any>>({})`
+  在 strict TS 下绕过编译期校验，无法约束动态 import 后实例的 resize()/dispose()/setOption() 形态。
+  改法：引入 `import type { EChartsType } from 'echarts/core'`，用 `EChartsCore = typeof import('echarts/core')` 标注 core 模块引用、
+  `EChartsType` 标注实例集合（两者含义不同：前者含 use/init，后者才是实例）；cleanup 追加 `echartsRef.current = null`，避免重挂载残留已 dispose 引用。运行时行为零变化。
+  实测：`npm run typecheck` rc=0；`dashboardChartsHook.test.tsx`(6) + `chartOptions.test.ts`(21) 共 27 passed；
+  fresh `npm run build` rc=0，native 警告已消失；`check:size` 3/3、cycles/contract/structure/doc-commands/docs/governance/inline-css/gate-teeth/dist-fresh 全绿。
+  纯类型标注与引用清理，产物内容不变，dist 无 Git 跟踪改动，部署 N/A。回滚：git revert 本轮 commit。
+
 - **第 97 轮 R3（构建配置现代化）：把 vite.config.js 两处 CommonJS `__dirname` 换成 `import.meta.dirname`，消除 native config loader 兼容性警告（2026-12-10）**：
   `npm run build` 长期出现非阻断警告 `__dirname (vite.config.js:11:35). Use import.meta.dirname instead`，
   来自 Vite 8 的 `configLoader: 'native'`（将来成为默认）对 CommonJS 遗留写法的提示。
