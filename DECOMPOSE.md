@@ -119,3 +119,9 @@
  - 修法：新增导出 DESIGN_SLOTS 常量（带保留理由），T3 detail 分「设计档位（保留）」与「需关注新死槽」两组；warn 仅由新死槽决定。判定 pass 恒 true、rc 恒 0 完全不动。
  - 验收：真面 WARN→PASS；单元测试加负例「白名单外新死槽仍 warn=true 且点名」证明门禁仍有牙；build rc=0、全套门禁绿、产物不变、dist 不进提交。
  - 回滚：git revert <R5 commit>。
+## R6（第 97 轮 · 清理打印页替换后的残留依赖）
+  - 方向：与 R1（CSS 测量口径）、R2（文档口径）、R3（Vite ESM）、R4（类型债务）、R5（门禁降噪）正交的依赖治理——删无用 runtime 依赖，可回滚。
+  - 根因：2026-10-21 打印页整体替换为外站应用（commit b97cf72）后，本站已无 three 块（vite.config.js:155 已注明），但 package.json 仍留 three / @react-three/fiber / lenis / @types/three 四个依赖；src/ 与 functions/ 全树对这三包零 import，dist/ 无对应 chunk。
+  - 修法：从 package.json 移除四项声明，重跑 npm install 同步 lock，gen:sbom 重生成 SBOM；同步修正 check-bundle-size.mjs 里已失实的 three/fiber 历史注释口径。
+  - 验收：npm run typecheck、build rc=0 且产物字节不变（这些包本就不进 bundle）、verify:sbom / verify:licenses / check:size 及全套门禁绿，dist 不进提交。
+  - 回滚：git revert <R6 commit>（package.json / lock / SBOM 一并回退）。

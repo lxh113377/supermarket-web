@@ -1,5 +1,15 @@
 ## [未发布]
 
+- **第 97 轮 R6（依赖治理）：清理打印页替换后残留的 three 生态依赖（2026-12-10）**：
+  2026-10-21 打印页整体换成外站校园打印应用（commit b97cf72）后，本站已无 three 块
+  （`vite.config.js:155` 早已注明），但 `three` / `@react-three/fiber` / `lenis` / `@types/three`
+  四个依赖仍留在 package.json；`src/` 与 `functions/` 全树对三者零 import，`dist/` 无对应 chunk。
+  改法：从 package.json 移除四项声明 → `npm install --package-lock-only` 同步 lock →
+  `npm prune` 清掉 19 个孤儿包 → `gen:sbom` 重生成 SBOM（239→220 组件，四个名字全清）→
+  `check-bundle-size.mjs` 的 300KB 预算注释改为「历史归因留档 + 2026-10-22 现状：最大 chunk 66KB」。
+  实测：fresh build rc=0；index.html hash 与删除前一致、347 个产物文件仅 sw.js（构建时间戳）变化，
+  证明删掉的包本就不进 bundle；全套 13 项门禁绿（含 SBOM 在册=当次 220、许可证 12 个生产依赖全白名单）。
+  产物内容不变，部署 N/A；回滚：git revert 本轮 commit（package.json / lock / SBOM 一并回退）。
 - **第 97 轮 R5（门禁降噪）：css-tokens 死槽 WARN 分离设计档位（2026-12-10）**：
   `verify:css-tokens` 的 T3 每轮把 5 个有意保留的设计档位（`--t-line`/`--t-line-strong` 语义描边槽，
   `--t-fs-strong`/`--t-fs-title`/`--t-fs-h3` 字号阶梯档位）当存量死槽 WARN，真面常年 WARN，

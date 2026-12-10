@@ -48,7 +48,10 @@ const BUDGET = {
   //        （实测首屏 JS 仍 88.2KB，与抬预算前同量级）；
   //     ② 打印页专属 CSS 独立成 print.css 随路由加载 ⇒ 首屏 CSS 不增长；
   //     ③ 无 WebGL / prefers-reduced-motion 时整块不挂载 ⇒ 低端机根本不下载它。
-  //   因此这条预算现在管的是"下一个无归因的大块"，而不是拦住 3D。
+  //   以上是 2026-10-07 抬预算时的历史归因，留档不删。
+  //   **2026-10-22 现状**：打印页整体替换为外站应用，three-vendor / scroll-vendor 分块与
+  //   三个依赖（three / @react-three/fiber / lenis）均已移除（第 97 轮 R6），实测最大 chunk 仅
+  //   66KB；300KB 这条现在只是余量上限，管"下一个无归因的大块"，不再拦 3D。
   largestChunk: 300 * 1024,
 }
 
