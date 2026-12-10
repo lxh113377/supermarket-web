@@ -1,5 +1,16 @@
 ## [未发布]
 
+- **第 97 轮 R5（门禁降噪）：css-tokens 死槽 WARN 分离设计档位（2026-12-10）**：
+  `verify:css-tokens` 的 T3 每轮把 5 个有意保留的设计档位（`--t-line`/`--t-line-strong` 语义描边槽，
+  `--t-fs-strong`/`--t-fs-title`/`--t-fs-h3` 字号阶梯档位）当存量死槽 WARN，真面常年 WARN，
+  新引入的意外死槽被老噪声淹没。
+  改法：新增导出 `DESIGN_SLOTS`（带保留理由），T3 detail 分「设计档位（保留，非死槽）」与
+  「需关注死槽」两组；`warn` 仅由白名单外真死槽决定，`pass` 恒 true、`rc` 恒 0 的判定完全不动——
+  只降噪、不放水，真死槽照点名。
+  实测：`tests/cssTokens.test.js` 8/8（先写负例确认 RED：白名单槽用例失败；实现后全绿，
+  白名单外新死槽仍 WARN 且点名，证明有牙）；真面 T3 从 WARN 转 PASS、引用 82/定义 87/缺定义 0。
+  纯门禁逻辑与测试改动，不碰 `src/index.css`，产物字节不变、dist 无 Git 跟踪改动，部署 N/A。
+  回滚：git revert 本轮 commit。
 - **第 97 轮 R4（代码质量）：消除 useDashboardCharts 的 ECharts 实例类型债务（2026-12-10）**：
   `src/hooks/useDashboardCharts.ts` 里 `echartsRef=useRef<any>(null)` 与 `chartsRef=useRef<Record<string,any>>({})`
   在 strict TS 下绕过编译期校验，无法约束动态 import 后实例的 resize()/dispose()/setOption() 形态。

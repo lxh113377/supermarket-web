@@ -113,3 +113,9 @@
  - 修法：改用 EChartsType 精确类型（实例与集合），cleanup 追加 echartsRef.current=null 避免重挂载残留已 dispose 引用；保持运行时行为零变化。
  - 验收：npm run typecheck rc=0；dashboardChartsHook.test.tsx + chartOptions.test.ts 全绿；npm run build rc=0 且产物字节不变；全套门禁绿；dist 不进提交。
  - 回滚：git revert <R4 commit>。
+## R5（第 97 轮 · css-tokens 死槽 WARN 降噪）
+ - 方向：与 R1（CSS 测量口径）、R2（文档口径）、R3（Vite ESM）、R4（类型债务）正交的门禁可读性——产物不变、可回滚。
+ - 根因：verify:css-tokens 的 T3 每轮把 5 个有意保留的设计档位（--t-line/-strong、--t-fs-strong/title/h3）当 WARN 报出，真面常年 WARN；新引入的意外死槽被老噪声淹没。
+ - 修法：新增导出 DESIGN_SLOTS 常量（带保留理由），T3 detail 分「设计档位（保留）」与「需关注新死槽」两组；warn 仅由新死槽决定。判定 pass 恒 true、rc 恒 0 完全不动。
+ - 验收：真面 WARN→PASS；单元测试加负例「白名单外新死槽仍 warn=true 且点名」证明门禁仍有牙；build rc=0、全套门禁绿、产物不变、dist 不进提交。
+ - 回滚：git revert <R5 commit>。

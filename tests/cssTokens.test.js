@@ -61,6 +61,27 @@ describe('css-tokens：引用⇄定义双向对账', () => {
     expect(names).toEqual(['--t-real', '--t-url'])
   })
 
+  // R5：有意保留的设计档位（字阶档位 + 语义色槽）不应再淹没真死槽。
+  const DESIGN_SLOTS = ['--t-line', '--t-line-strong', '--t-fs-strong', '--t-fs-title', '--t-fs-h3']
+  it('T3 设计档位白名单：仅白名单槽未引用 ⇒ PASS 不 WARN', () => {
+    const refs = new Map([['--t-a', new Set(['x.css'])]])
+    const defs = new Set(['--t-a', ...DESIGN_SLOTS])
+    const { rc, rows } = evaluate({ refs, defs })
+    expect(rc).toBe(0)
+    const t3 = rows.find((x) => x.id === 'T3')
+    expect(t3.warn).toBe(false)
+    expect(t3.detail).toContain('设计档位')
+  })
+
+  it('T3 白名单外新死槽仍 WARN 且点名（降噪不掩盖真问题）', () => {
+    const refs = new Map([['--t-a', new Set(['x.css'])]])
+    const defs = new Set(['--t-a', ...DESIGN_SLOTS, '--t-new-dead'])
+    const { rc, rows } = evaluate({ refs, defs })
+    expect(rc).toBe(0)
+    const t3 = rows.find((x) => x.id === 'T3')
+    expect(t3.warn).toBe(true)
+    expect(t3.detail).toContain('--t-new-dead')
+  })
   it('T3 死槽只报不拦：定义无人引用 ⇒ WARN 且 rc 仍 0（删存量死槽是另一个决定）', () => {
     const refs = new Map([['--t-a', new Set(['x.css'])]])
     const defs = new Set(['--t-a', '--t-dead'])

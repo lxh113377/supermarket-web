@@ -23,6 +23,11 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+/** R5：有意保留的设计档位——不是死槽，是设计系统留的档位。
+ *  --t-line/-strong = 语义描边色槽；--t-fs-strong/title/h3 = 字号阶梯档位。
+ *  它们随设计系统保留（注释见 index.css），不参与 T3 死槽 WARN；
+ *  但仍在 detail 里透明列出，避免静默隐藏。白名单外新死槽照样 WARN。 */
+export const DESIGN_SLOTS = new Set(['--t-line', '--t-line-strong', '--t-fs-strong', '--t-fs-title', '--t-fs-h3'])
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const TOKEN_CSS = join(ROOT, 'src', 'index.css')
 const SRC = join(ROOT, 'src')
@@ -93,11 +98,15 @@ export function evaluate({ refs, defs }) {
       : `引用了却无定义 ${missing.length} 个：${missing.map((k) => `${k} ← ${[...refs.get(k)].slice(0, 2).join(',')}`).join(' ; ')} ⇒ computed invalid-at-computed-value-time，整条 var 链清空（forest 病形态）`,
   })
   const unused = [...defs].filter((k) => !refs.has(k))
+  // R5：白名单设计档位与真死槽分离——降噪但保留透明度，warn 只看真死槽。
+  const slots = unused.filter((k) => DESIGN_SLOTS.has(k))
+  const dead = unused.filter((k) => !DESIGN_SLOTS.has(k))
+  const bits = []
+  if (slots.length) bits.push(`设计档位（保留，非死槽）${slots.length} 个：${slots.join(', ')}`)
+  if (dead.length) bits.push(`需关注死槽 ${dead.length} 个（只报不拦）：${dead.slice(0, 8).join(', ')}${dead.length > 8 ? ' …' : ''}`)
   rows.push({
-    id: 'T3', pass: true, warn: unused.length > 0,
-    detail: unused.length
-      ? `定义却无人引用 ${unused.length} 个（存量死槽，只报不拦）：${unused.slice(0, 8).join(', ')}${unused.length > 8 ? ' …' : ''}`
-      : '定义面全部被引用（无死槽）',
+    id: 'T3', pass: true, warn: dead.length > 0,
+    detail: bits.length ? bits.join('；') : '定义面全部被引用（无死槽）',
   })
   const bad = rows.filter((r) => r.pass === false && !r.unverified)
   const unver = rows.filter((r) => r.unverified)
