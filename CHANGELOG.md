@@ -1,5 +1,16 @@
 ## [未发布]
 
+- **第 97 轮 R7（门禁数据治理）：judge-side-effects 登记册刷新，修复 S3 双向对账长期红（2026-12-10）**：
+  `npm run check:judge-side-effects` 长期 6/7 红（verdict=RED）：S3 实测被碰过的产物 6 个、册里登记 5 个，
+  根因是第 95 轮续新增的 `scripts/check-api-doc.mjs --write` 实测会写 `docs/API.md`，
+  但 `docs/judge-side-effects.json` 停在 2026-11-30、entries 无此脚本 ⇒ 漏登。判据逻辑正常、有牙，属数据欠账。
+  改法：跑脚本自带的官方路径 `node scripts/check-judge-side-effects.mjs --update` 重建 entries/observed_utc，
+  保留 generators/unprobeable/conditional_writers/allow_stale 人工字段；探针在临时 git archive 树上跑，不改真实产物。
+  实测：复跑 7/7 绿（verdict=GREEN）；`--inject-red` 注入 INJECTED-writer.mjs 后 S3/S5 立刻翻红（5/7 RED），
+  证明刷新数据没有削弱判据；全套 13 项门禁绿（typecheck / size / judge-side-effects / contract / sbom /
+  docs / css-tokens / api-doc / gate-teeth / gate-parity / changelog 等）。
+  纯登记数据刷新，产物字节不变、dist 无 Git 跟踪改动，部署 N/A。
+  回滚：`git checkout HEAD -- docs/judge-side-effects.json` 或 `git revert` 本轮 commit。
 - **第 97 轮 R6（依赖治理）：清理打印页替换后残留的 three 生态依赖（2026-12-10）**：
   2026-10-21 打印页整体换成外站校园打印应用（commit b97cf72）后，本站已无 three 块
   （`vite.config.js:155` 早已注明），但 `three` / `@react-three/fiber` / `lenis` / `@types/three`

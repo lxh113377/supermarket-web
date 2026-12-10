@@ -125,3 +125,12 @@
   - 修法：从 package.json 移除四项声明，重跑 npm install 同步 lock，gen:sbom 重生成 SBOM；同步修正 check-bundle-size.mjs 里已失实的 three/fiber 历史注释口径。
   - 验收：npm run typecheck、build rc=0 且产物字节不变（这些包本就不进 bundle）、verify:sbom / verify:licenses / check:size 及全套门禁绿，dist 不进提交。
   - 回滚：git revert <R6 commit>（package.json / lock / SBOM 一并回退）。
+
+## R7（第 97 轮 · judge-side-effects 登记册数据欠账）
+
+- 方向：`check:judge-side-effects` 门禁 S3 双向对账长期红（6/7），与 R1–R6 正交。
+- 根因：`scripts/check-api-doc.mjs`（第 95 轮续新增）的 `--write` 实测碰过 `docs/API.md`，但 `docs/judge-side-effects.json` 停在 2026-11-30、entries 无此脚本 ⇒ `docs/API.md` 被判漏登。判据逻辑正常、有牙，属数据欠账。
+- 修法：跑 `node scripts/check-judge-side-effects.mjs --update` 重建 entries/observed_utc，保留 generators/unprobeable/conditional_writers/allow_stale 人工字段；探针在临时 git archive 树上跑，不改真实产物。
+- 验收：`check:judge-side-effects` 7/7 绿；登记册 observed_utc 刷新、check-api-doc entry 含 docs/API.md；全套门禁绿；dist 不进提交。
+- 回滚：`git checkout HEAD -- docs/judge-side-effects.json` 或 `git revert <R7 commit>`。
+ - 提交前 pre-commit 的 doc-commands 计数因 CHANGELOG 新增命令提及漂 2 条（449→451/434→436），跑 `node scripts/check-doc-commands.mjs --update` 重生登记册后 7/7 绿。
