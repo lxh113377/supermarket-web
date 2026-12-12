@@ -142,3 +142,13 @@
 - 修法：在 launch 前按 `SMOKE_CHANNEL || 探测 chrome || 探测 msedge` 选通道；显式 env 优先、无 env 时按已知路径探测本机已装浏览器；R1–R4 判据、退出码语义、dist 服务器一律不改；失败 fatal 文案补上可用通道提示。
 - 验收：无 env 时本机直跑 `node scripts/smoke-dist.mjs` 从 UNVERIFIED rc=2 变 GATE-PASS 4/4；显式 `SMOKE_CHANNEL=chrome` 仍按原路径（无 Chrome 则 UNVERIFIED 属预期）；特征化测试钉住选择优先级与"不碰判据"；全套门禁绿、产物字节不变、dist 不进提交。
 - 回滚：`git revert <R8 commit>` 或 `git checkout HEAD -- scripts/smoke-dist.mjs tests/...`。
+
+## R9（第 99 轮 · EOL 尾随空格红项修复）
+
+- 根因：R8 写 CHANGELOG 的「第 98 轮 R8」条目时，L9、L13 行尾各留 1 个空格；`npm run verify` 全套跑出唯一红项 `verify:eol` E7：`trim_trailing_whitespace=CHANGELOG.md` 违例（按件计 1 违例）。是 R8 自身引入的数据欠账，不是判据缺陷。
+- 修法：删除 CHANGELOG.md 两处行尾空格；不改 `check-eol-purity.mjs` 判据本体、不改 E7 的拦提交口径、不碰 .gitattributes/.editorconfig。
+- 验收：`npm run verify:eol` 从 verdict=RED rc=1 转 verdict=GREEN rc=0、E7 PASS；全套 `npm run verify` 复跑无红项；尾随空格扫描 0 行。
+- 回滚：`git revert <R9 commit>` 或手工把两处行尾空格加回（不建议，会复现红项）。
+- R9 续（A11 连带）：全套 verify 复检又暴露 `verify:roundtrips` A11 红——`docs/d1-remote-usage.json` 回执 @2026-11-30 超 7 天，过期 VERIFIED 等于没取到。真跑 `node scripts/check-d1-remote-usage.mjs --write` 实测两通道均 UNREACHABLE（wrangler whoami rc=1），诚实重生回执为 UNVERIFIED；`--update-write-quota` 重生声明同为 UNVERIFIED，但生成器 436 行 `receipt ? path : null` 在 UNVERIFIED 时仍写回执路径，与 A11 pathOk（UNVERIFIED 须无回执路径）冲突。修生成器按 claim 判路径（不动 A11 判据本体），重生后 A11 同态通过。远端取不到如实记未验证，未伪造新鲜 VERIFIED。
+
+

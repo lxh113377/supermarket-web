@@ -433,7 +433,7 @@ async function main() {
       remote_usage_at: ru.at,
       remote_usage_max_age_days: REMOTE_MAX_AGE_DAYS,
       remote_usage_why: ru.why,
-      remote_usage_receipt: receipt ? 'docs/d1-remote-usage.json' : null,
+      remote_usage_receipt: ru.claim === 'VERIFIED' ? 'docs/d1-remote-usage.json' : null,
       actions: measuredNow,
     }
     writeFileSync(WRITE_QUOTA_FILE, JSON.stringify(doc, null, 2) + '\n')
