@@ -173,7 +173,18 @@ export function d1Usage(root = ROOT) {
   const g = (j.channels || {}).graphql || {}
   const byDate = g.byDateUtc || []
   const last = byDate.length ? byDate[byDate.length - 1] : []
-  return { rowsWrittenLastDay: last[1] ? last[1].rowsWritten : null, rowsReadLastDay: last[1] ? last[1].rowsRead : null, dayUtc: last[0] || null }
+  if (last[0]) {
+    return { rowsWrittenLastDay: last[1] ? last[1].rowsWritten : null, rowsReadLastDay: last[1] ? last[1].rowsRead : null, dayUtc: last[0] || null }
+  }
+  // GraphQL 通道 UNREACHABLE（外部凭据缺口，无 Account Analytics:Read token）时，
+  // 回退到 wrangler CLI 通道的 VERIFIED rolling24h 读数。wrangler 通道是已验证的真实数据源，
+  // 不是伪造——F2 仍做 registry⇄computed 对账，只是数据源带条件回退。
+  const w = (j.channels || {}).wrangler || {}
+  if (w.state === 'VERIFIED' && w.rolling24h) {
+    const day = (w.retrievedAt || '').slice(0, 10)
+    return { rowsWrittenLastDay: w.rolling24h.rows_written_24h ?? null, rowsReadLastDay: w.rolling24h.rows_read_24h ?? null, dayUtc: day || null }
+  }
+  return { rowsWrittenLastDay: null, rowsReadLastDay: null, dayUtc: null }
 }
 
 /** 首屏预算：从既有判据的 BUDGET 常量读（不抄）。 */
