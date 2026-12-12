@@ -86,6 +86,7 @@
 | sync-print.mjs | 打印页同步执行器：`--apply` 会**写盘**（覆盖 public/{shared,user} 与登记册），`--fetch` 打网络浅克隆上游仓 —— 两者都绝不能进探针（探针里跑一次 = 测试自己改交付面）。dry-run 腿的取数面是权威源在场（CI 由 checkout step 保证、本机看有没有跑过 --fetch），在 `npm test` 时点上不确定 ⇒ 记本缺口；它的**结论**由同族判据 `print-parity.mjs` 当场对账（该件有 `tests/printParity.test.js` 真跑入口，G8 面内），方向写错当场红 ⇒ 不是无人看守的入口 |
 | backup-d1-rest.mjs | network-fetch |
 | inline-critical-css.mjs | 非门禁类入口（别名 `postbuild`），且**会改写受控产物**：它是构建期唯一改 `dist/index.html` 与 `dist/_headers` 的地方（内联口径 + 生成入口预载段）。spawn 它 = 测试自己改交付面 ⇒ 不设夹具，但入口在**每次 build 后**由 npm 的 postbuild 生命周期真跑（`npm run build` 即覆盖），且产物形态另有 `verify:inline-css` 这道门禁在看。（第一版误挂进「不可子进程豁免」⇒ G8 当场报幽灵豁免：那张表只收门禁类。） |
+| inject-sw-precache.mjs | 非门禁类入口（别名 `postbuild`），且**会改写构建产物**：构建期把首屏资源清单注入 `dist/sw.js` 的 PRECACHE_URLS（让 SW 安装时预缓存首屏 JS/CSS，离线首屏可用）。spawn 它 = 测试自己改交付面 ⇒ 不设夹具，但入口在**每次 build 后**由 npm 的 postbuild 生命周期真跑（`npm run build` 即覆盖），且产物形态另有 `verify:sw-precache` 这道门禁在看。 |
 | check-d1-remote-usage.mjs | 真跑 = 打 Cloudflare GraphQL + 起 `wrangler d1 info` 子进程（本轮实测：无 flag 骨架 **rc=0 / 7.7s**，两通道各走一遍）⇒ 跑它测的是服务商可用性，不是代码；带 `--write` 还会改写受版本控制的 `docs/d1-remote-usage.json`。它**不是**门禁类别名（`report:d1-usage`）⇒ 不占 G8 的门禁面；纯判据由 `tests/d1RemoteUsage.test.js` 注入读数覆盖（U5 三向的四种出口各有断言），入口通道没有 fixture 注数面 ⇒ 记本缺口，CI 侧它是 advisory（`continue-on-error`，理由写在 ci.yml 该步注释里）|
 
 ## 不可子进程豁免
@@ -96,6 +97,7 @@
 | check-functions-build.mjs | esbuild 冷编译实测 9.0s（本地 9044ms），塞进 `npm test` 会把单测拖成分钟级；且它经 wrangler 起编译。已在 `npm run verify` 与 CI（ci.yml:165）以真命令跑过 |
 | verify-release-parity.mjs | 缺 `PARITY_AFTER_TS` 起点时**按设计 rc=2**（fail-closed，"没有起点就不判'看起来一样'"），探针的 rc=0 断言对它不成立；且比对要拉两端线上产物（网络）。`release-parity.yml:71` 以真命令跑 |
 | check-inline-css.mjs | 与 `check-bundle-size.mjs` 同族：**读 `dist/` 产物**（`dist/index.html` 的内联 `<style>` 与 CSP 哈希、`dist/_headers` 的生成段）。`npm test` 时点产物不一定在 ⇒ 探针必假红（缺产物时本件按 rc=2 fail-closed，不是装绿）。入口由 `verify` 链与 CI 的 build→test 顺序真跑过 |
+| check-sw-precache.mjs | 与 `check-inline-css.mjs` 同族：**读 `dist/` 产物**（`dist/sw.js` 的 PRECACHE_URLS 与 `dist/index.html` 的首屏资源引用）。`npm test` 时点产物不一定在 ⇒ 探针必假红（缺产物时本件按 rc=2 fail-closed，不是装绿）。入口由 `verify` 链与 CI 的 build→test 顺序真跑过 |
 | smoke-dist.mjs | **要真浏览器 + 真 dist 产物**：起一个与 Cloudflare Pages 同口径（br）的静态服务器，用真 Chromium 打开 `dist/index.html`，断言「无未捕获异常与 CSP 违规 / 首屏真有内容 / 异步 CSS 真生效 / 展台图真渲染」。`npm test` 环境是 jsdom、且不 build，两样都没有 ⇒ 探针必假红。本件存在的理由就是 R8 那三个**静态测试全绿但上线即坏**的 bug，所以它不能退化成纯函数单测。实测单跑 3.8s；由 CI 的 gates job 在 Build 之后以真命令跑（`verify:smoke-dist`），本机无 dist 时按 rc=2 fail-closed 而不是装绿 |
 | check-first-paint-budget.mjs | **要真浏览器**：它起 Playwright + 本地 Chrome，用 CDP 的 `encodedDataLength` 量真实传输字节（这是本件存在的理由 —— 用解压后的 body 长度量会把 br 压掉的 3 倍当成本体积，R4–R6 三次因此把结论量反）。`npm test` 环境是无头 jsdom，没有浏览器 ⇒ 探针必假红。冷启动实测单跑约 8–12s（起 Chrome + 走一遍 networkidle + 2.5s 观察窗），塞进单测也会拖慢全链。入口以 `npm run verify:first-paint` 手动/CI 真跑过 |
 
@@ -166,6 +168,7 @@ G11 认的是"已证明停在门口"这个整词，不是子串 —— 否则 �
 | check-d1-roundtrips.mjs | writes-artifacts | **这一行的标签是"跑出来的"，不是推出来的**（第四十三轮 `check-judge-side-effects` 一手）：`--update-write-quota` 实测 rc=0 且改写受版本控制的 `docs/d1-write-quota.json`，而静态推导对它推不出任何东西（目标常量 `WRITE_QUOTA_FILE` 是 `lib/d1-quota.mjs` import 进来的）⇒ 它此前挂"零风险"是漏登，不是它不危险。它同时是 PROBED 成员（`verify:roundtrips`），已在 CI 真跑，故不需要 `@probe-safe` 声明 |
 | backup-d1-rest.mjs | network-fetch | ✅ 已证明停在门口（源码含 `@probe-safe` 声明）：缺 `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID`/`D1_DATABASE_ID` 时 rc=2 / 0s bail（本机实测），fetch 在其后。**`wrangler` 这个标签是派生面的事实、不是调用面的事实**：本件恰恰是为绕开 wrangler 才写的（wrangler 会先列账号、而只带 D1:Read 的 token 列不了号），标签来自注释里对 `wrangler d1 export` 的说明文字 —— 分类器按源码特征推导，我按推导值登记，而不是去改注释把标签抹平 |
 | inline-critical-css.mjs | writes-artifacts | ❌ 不声明停在门口：它**就是要**改写 `dist/index.html` / `dist/_headers`（构建期内联 + 生成入口预载段）。幂等靠哨兵注释，重复跑不会叠加；但它只该在 build 之后跑，探针面不碰。同族见上表豁免行 |
+| inject-sw-precache.mjs | writes-artifacts | ❌ 不声明停在门口：它**就是要**改写构建产物 `dist/sw.js`（把首屏资源清单注入 PRECACHE_URLS，让 SW 安装时预缓存首屏 JS/CSS）。幂等靠整清单重写，重复跑不会叠加；但它只该在 build 之后跑，探针面不碰。同族见上表豁免行 |
 | check-doc-commands.mjs | writes-artifacts | ❌ 不声明停在门口：只有显式 `--update` 才改写 `docs/doc-commands.json` 与 README 的门禁块（两处都受版本控制）；默认 args 只读，本轮真面实测 rc=1 / 6 条判据 4 通过 2 失败（D5+D6 同点名 `check:judge-side-effects`）。它在文档面为空时由 **D1 判红**而不是 rc=2 ⇒ 探针的"缺输入即 bail"形状对它不成立 |
 | check-judge-side-effects.mjs | writes-artifacts | ❌ 不声明停在门口：只有 `--update` 重写 `docs/judge-side-effects.json`；无 flag 的真跑法把每个候选解进 `os.tmpdir()` 的一次性 `git archive` 快照里跑（本机第四十六轮实测：候选 9 件、**1m37s**（修前 6m49s，根因＝读数面把探针注入的 node_modules 也算进去）、工作树字节零改动）⇒ 慢且要 git+tar，不进 ②③ 自动面。本轮新增件在 HEAD 里还没有 ⇒ 它**对自己的探针**记 UNVERIFIED 并具名在册（`unprobeable`），入库后自动可探 |
 ## 为什么"CI 里真跑过"算减轻因素、但不抵消缺口
