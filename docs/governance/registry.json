@@ -60,7 +60,7 @@
     },
     "bundleBudget": {
       "firstLoadJsBytes": 102400,
-      "firstLoadCssBytes": 30720,
+      "firstLoadCssBytes": 18432,
       "largestChunkBytes": 307200,
       "source": "scripts/check-bundle-size.mjs BUDGET"
     },
