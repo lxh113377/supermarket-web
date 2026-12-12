@@ -486,3 +486,19 @@ push main 后 `.github/workflows/dispatch.yml` 经 `GH_DISPATCH_TOKEN`（repo �
 
 - PaymentPage 轮询改 getOrderById；db.js 订单分页
 
+### 2026-12-13 第 7 轮：CI 基线修复 + mid/ 图片压缩
+
+- **mid/ 图片压缩**：scripts/shrink-mid-images.py q75 降质量不动尺寸，72 张省 164.6KB（8.6%），manifest sha256 幂等。首屏 Image 组 71-87KB 降至 64KB。
+- **CI 基线修复**：基线 fa7f276 gates failure 根因 3 个 vitest 失败 + 治理闸 UNVERIFIED。本轮修复 11 项：
+  - distFreshCli R27-f/g：check-dist-fresh.mjs 补 no-dist 路径
+  - cli-entrypoints G13：shrink-mid-images.py 登记非 node 入口表
+  - check-d1-roundtrips A11：--update-write-quota 重生消自伤红
+  - structural-floor：07-next-steps.md 地板 4→2（内容合法迁分卷）
+  - docConsistency M3：CSS 预算 fixture 同步 30KB→18KB
+  - shelfSelection S5 / exhibitCandidates E4：gen-exhibit-candidates.mjs 重生
+  - docCommands counts：--update 重生
+  - governance F2：d1Usage() 回退 wrangler VERIFIED 通道（GraphQL 外部凭据缺口）
+  - cli-entrypoints G9：风险分类表登记 check-governance-framework.mjs
+- **验证**：全量 vitest 2424/2424 全绿；CI gates + Deep Gates 双 success。
+- **提交链**：6cf9751（10 文件门禁修复）→ c098745（治理闸 wrangler 回退）→ 3d57411（G9 风险登记）。
+

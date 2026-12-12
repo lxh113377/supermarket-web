@@ -13,5 +13,10 @@
 ## 2026-12-13 — 第七轮：mid/ 展台图压缩 + 两处外部凭据缺口
 > 逐字 `part283`。
 
+## 2026-12-13 第 7 轮：Cloudflare Pages 部署凭据缺口（外部凭据，非代码缺陷）
+
+**卡点**：CI secret `CLOUDFLARE_API_TOKEN` 缺少 `Pages:Edit` 权限。
+**实测**：CI run 49020334741（head=3d57411）deploy job "Deploy to Cloudflare Pages" 步骤失败，wrangler 报错 `Authentication error [code: 10000]`，API 路径 `/accounts/04b1466b2606b678a332fe6f26aa87ec/pages/projects/supermarket-web` 认证失败。CI gates（53 步）与 Deep Gates（26 步）全部 success，唯一失败是部署步骤。
+**下一步**：在 Cloudflare 控制台创建带 `Pages:Edit` 权限的 API Token，更新 GitHub 仓库 Secret `CLOUDFLARE_API_TOKEN`，重新 push 触发 CI deploy。
 ## 更早轮次摘要
 > 第 93–96 轮逐字见 `part284`、`part285`；更早轮次见 `part262`。
