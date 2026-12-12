@@ -6,5 +6,5 @@
 // 规则实现与判据见 src/utils/shelf-selection.ts、tests/shelfSelection.test.js。
 
 export const SHELF_ORDERS: readonly number[] = [
-  9, 27, 17, 3, 13, 15, 35, 49,
+  10, 27, 17, 3, 35, 15, 13, 49,
 ]

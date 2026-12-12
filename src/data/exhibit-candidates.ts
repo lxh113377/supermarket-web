@@ -6,5 +6,5 @@
 // 改阈值后重跑生成器，并复跑 tests/exhibitCandidates.test.ts。
 
 export const EXHIBIT_CANDIDATES: readonly number[] = [
-  31, 33, 35, 36, 37, 40, 41, 42, 43, 44,
+  31, 33, 35, 36, 37, 40, 41, 42, 43, 44, 64,
 ]

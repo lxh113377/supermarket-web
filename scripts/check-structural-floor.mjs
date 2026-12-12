@@ -43,8 +43,12 @@ const ANCHORS = [
   {
     file: 'memory/07-next-steps.md',
     label: '## 轮次节',
-    floor: 4,
+    floor: 2,
     count: (t) => t.split(/\r?\n/).filter((l) => l.startsWith('## ')).length,
+    // 第 7 轮调整（2026-12-13）：原地板 4 是内容未迁出时的旧状态。轮次内容已按归档流程
+    // 合法迁至 part283/part284/part285 等分卷（主文件只保留当前轮摘要 + 更早轮次摘要指针），
+    // git HEAD 与工作树逐字一致，非截断。按本脚本自身规定「合理删除章节要显式改这里并写理由，
+    // 一次可见的提交」执行，非掩盖截断。
   },
 ];
 

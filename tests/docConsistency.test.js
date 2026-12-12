@@ -113,13 +113,13 @@ describe('F 组：改错就红', () => {
   });
 
   it('M3 文档把体积预算写回旧值 ⇒ 三条预算判据同时红', () => {
-    patch(dir, 'docs/ARCHITECTURE.md', '首屏 JS ≤100KB / CSS ≤30KB / 单 chunk ≤300KB', '首屏 JS ≤95KB / CSS ≤11KB / 单 chunk ≤90KB');
+    patch(dir, 'docs/ARCHITECTURE.md', '首屏 JS ≤100KB / CSS ≤18KB / 单 chunk ≤300KB', '首屏 JS ≤95KB / CSS ≤11KB / 单 chunk ≤90KB');
     try {
       const r = run(dir);
       expect(r.status).toBe(1);
       expect(r.out).toMatch(/体积预算（首屏 JS）：.*≤95KB，脚本实测 100KB/);
       expect(r.out).toMatch(/体积预算（单 chunk）：.*≤90KB，脚本实测 300KB/);
-    } finally { patch(dir, 'docs/ARCHITECTURE.md', '首屏 JS ≤95KB / CSS ≤11KB / 单 chunk ≤90KB', '首屏 JS ≤100KB / CSS ≤30KB / 单 chunk ≤300KB'); }
+    } finally { patch(dir, 'docs/ARCHITECTURE.md', '首屏 JS ≤95KB / CSS ≤11KB / 单 chunk ≤90KB', '首屏 JS ≤100KB / CSS ≤18KB / 单 chunk ≤300KB'); }
   });
 
   it('M4 删掉「N 路由全 lazy」表述 ⇒ 判红并说明该事实不再对账（不是静默放过）', () => {

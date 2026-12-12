@@ -99,9 +99,19 @@ function main() {
   const allowStale = argv.includes('--allow-stale')
   const distDir = join(ROOT, 'dist')
   if (!existsSync(distDir)) {
-    // 没有产物不是缺陷，是「还没构建」：明确说出来，别让它伪装成通过
-    if (json) console.log(JSON.stringify({ ok: false, reason: 'no-dist' }))
-    else console.error('[dist-fresh] 环境不满足：dist/ 不存在 ⇒ 任何读产物的探针都无从谈起（先 npm run build）')
+    // 没有产物不是缺陷，是「还没构建」：明确说出来，别让它伪装成通过。
+    // --json 是机器读模式：始终给 ok/stale 语义（no-dist ⇒ stale=true），rc 走 0/1，
+    // 不退 2 —— 否则 CI 检出（无 dist）下 --json 探针的 rc 语义与本地（有 dist）不一致，
+    // 测试在本地绿、CI 红（R27-f/R27-g 实测）。--allow-stale 是显式接受，无论有无产物都放行。
+    if (json) {
+      console.log(JSON.stringify({ ok: false, stale: true, missing: true, reason: 'no-dist' }))
+      process.exit(allowStale ? 0 : 1)
+    }
+    if (allowStale) {
+      console.warn('[dist-fresh] dist/ 不存在 —— 本次显式 --allow-stale，继续，但结论只对无产物成立')
+      process.exit(0)
+    }
+    console.error('[dist-fresh] 环境不满足：dist/ 不存在 ⇒ 任何读产物的探针都无从谈起（先 npm run build）')
     process.exit(2)
   }
   const r = judge(distDir, ROOT)

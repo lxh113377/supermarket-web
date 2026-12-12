@@ -1,6 +1,6 @@
 # 部署卡点交接清单（自动生成，勿手改）
 
-> 生成时：HEAD=717aa9d｜线上=1a836c3｜落后 136 个提交
+> 生成时：HEAD=9e4abf1｜线上=1a836c3｜落后 154 个提交
 
 ## 一句话卡点
 
@@ -22,7 +22,7 @@ runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
 
 ## 为什么要尽快补
 
-线上落后 136 个提交，其中影响用户的不只是测试/判据：
+线上落后 154 个提交，其中影响用户的不只是测试/判据：
 
 | 提交 | 用户可感知的变化 |
 |---|---|
@@ -35,6 +35,8 @@ runbook 明确禁止给它加 continue-on-error 或拆 deploy.needs。
 ## 实测原始清单
 
 ```
+f8c3f12 refactor(types): useDashboardCharts 用 ECharts 官方类型替换 any
+0d581a4 fix(images): 两条「待议」查到底 —— serif 改判、货架图证伪、补 mid/800w 对账
 d911569 fix(touch): 助手页触控目标补齐到 44px（chips 30px / faq 行 41-42px）
 39a550d fix(a11y): 修掉 R19 引入的 skip-link 回归，并写清 verify 不覆盖 visual
 03f262f fix(touch): 每页都有的返回按钮只有 36x36，抽成一个类统一外扩到 44

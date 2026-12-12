@@ -72,6 +72,7 @@
     "check:delivery-claims:report": "node scripts/check-delivery-claims.mjs --advisory",
     "check:live-shape": "node scripts/check-live-shape.mjs",
     "verify:images": "python scripts/verify_images.py",
+    "shrink:mid-images": "python scripts/shrink-mid-images.py --dry-run",
     "verify:eol": "node scripts/check-eol-purity.mjs",
     "verify:schema": "node scripts/check-schema-drift.mjs",
     "verify:migrate-replay": "node scripts/verify-migrate-replay.mjs",
