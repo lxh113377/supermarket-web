@@ -6,11 +6,11 @@
   本机无 Chrome 却有 Edge（`C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe`），
   属于环境假阴性而非产物缺陷——手动 `$env:SMOKE_CHANNEL='msedge'` 直跑即 4/4 PASS。
   改法：新增纯函数 `resolveBrowserChannel(env, exists)`，显式 `SMOKE_CHANNEL` 最高优先，
-  未设置时按 chrome → msedge 探测 ProgramFiles 与 ProgramFiles(x86) 安装路径，全无则回退 
+  未设置时按 chrome → msedge 探测 ProgramFiles 与 ProgramFiles(x86) 安装路径，全无则回退
   chrome 保留旧行为；fatal 文案追加当前通道与 `SMOKE_CHANNEL=chrome|msedge` 提示。
   R1–R4 判据、退出码（0=PASS/1=断言失败/2=UNVERIFIED）与 dist 服务口径均不变，
   只改变「用哪个已安装浏览器打开 dist」。
-  实测：无 env 直跑从 UNVERIFIED rc=2 变为 GATE-PASS 4/4；显式 `SMOKE_CHANNEL=chrome` 
+  实测：无 env 直跑从 UNVERIFIED rc=2 变为 GATE-PASS 4/4；显式 `SMOKE_CHANNEL=chrome`
   无 Chrome 时仍 UNVERIFIED rc=2；显式 `SMOKE_CHANNEL=msedge` 4/4 PASS。
   新增特征化测试 `tests/smokeChannel.test.js`（5 例：显式优先/带空白 trim/chrome 优先/仅 Edge 回退/全无回退）。
   全套门禁绿（typecheck / size / smoke-dist / judge-side-effects / contract 49 项 / sbom / build）。
