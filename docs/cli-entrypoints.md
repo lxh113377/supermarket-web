@@ -128,6 +128,7 @@
 
 | check-api-doc.mjs | writes-artifacts | ⚠️ 真跑会临时改写 `docs/API.md`（spawn 生成器后读取再按原字节还原），且 spawn `gen-api-doc.mjs`。**已由 `tests/apiDocDrift.test.js` 5 条守卫**：每条篡改/删文件都在 `finally` 里按内存备份还原，末条专证「清场后必须重新变绿」（防测试把文件改坏）。骨架 rc=0 / 3s，探针跑它安全 |
 | verify-event-sink-d1.mjs | wrangler | ⛔ 标签来自 `getPlatformProxy`（真起 workerd 运行时 + 读 `.dev.vars`），自动探针不 spawn；**但它不需要豁免证明**——两侧读数已由具名夹具 `tests/eventSinkD1.test.js` 子进程真跑：正例实测 rc=0 / 1.10s（`stored=1`、读回 `{"n":1,"total":12.5,"disc":2,"st":"paid"}`），反向腿（`--negative=missing-table`，跳过建表）实测 rc=1 / 1.12s 且红因点名 `no such table: event_log: SQLITE_ERROR`，`--selftest` rc=0 / 三档退出码 9/9。零触网：`persist:false` 走内存态，全文无 `--remote`/`database execute`；立件动因见本行右列所引第六十一轮判据缺陷（旧 §8 判据等真实订单流量 ⇒ 永不可主动闭合） |
+| check-governance-framework.mjs | wrangler | 源码访问 `j.channels.wrangler`（读取 `docs/d1-remote-usage.json` 的 wrangler 通道数据做 F2 对账回退），`classifyRisk` 正则 `/\bwrangler\b/` 命中 ⇒ 标签 wrangler。**脚本本身不 spawn wrangler CLI、不操作远端 D1/Pages**，仅读取已落盘的 JSON 读数；探针不自动 spawn，由 `tests/governanceFramework.test.js` 子进程覆盖 |
 
 第三十二轮把这层判断交给**被试对象自述**（口径借 `golang/go` 的 `-short`：`testflag.go:67`
 "tell long-running tests to shorten their run time" —— 条件写在测试里，框架只做机械核对）。
