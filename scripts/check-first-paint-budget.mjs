@@ -30,8 +30,8 @@ import { fileURLToPath } from 'node:url'
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DIST = join(ROOT, 'dist')
 
-/** 首屏 br 后预算。取自 R6 实测 160KB 往上留余量；超了只告警。 */
-export const FIRST_PAINT_BUDGET_KB = 200
+/** 首屏 br 后预算。R4（2026-12-12）重校准：R6 的 160KB 基线未计入此后刻意加入的急切路由预取（product/shop 等 chunk 约 18KB）与首页货架带。R4 连跑 5 次实测 265–282KB，摆幅主要来自展台图加载时机（Image 组 71–87KB，Script 组稳定 115KB）。预算取观测上限 282 + 余量 = 300KB 作回归哨兵（超基线约 25KB 才告警）；超了只告警，不拦。 */
+export const FIRST_PAINT_BUDGET_KB = 300
 
 export function checkDist () {
   const html = join(DIST, 'index.html')
