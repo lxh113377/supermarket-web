@@ -10,6 +10,7 @@
 3. **部署唯一权威** → `chaoshi-web-deploy` skill（Command/清单/坑速查全量在 skill 内，禁裸跑）
 4. **CI 红 / 未部署的分诊手册** → [`docs/ci-triage-runbook.md`](docs/ci-triage-runbook.md)（一条命令 `node scripts/ci-status.mjs` 自动区分"真判据红"与"账号级 0-step 秒红"；后者**禁止改代码绕**）
 5. **首屏预算门禁** → [`scripts/check-first-paint-budget.mjs`](scripts/check-first-paint-budget.mjs)（br 口径首屏传输字节对账，`npm run verify:first-paint`；R4 重校准预算 200→300KB）
+6. **轮次分解台账** → [`../DECOMPOSE.md`](../DECOMPOSE.md)（逐字全路径 `D:/app-cache/chaoshi-web/DECOMPOSE.md`；每轮方向分解与执行台账，新会话冷启动先读）
 
 ## 红线（不可改，永久生效）
 
