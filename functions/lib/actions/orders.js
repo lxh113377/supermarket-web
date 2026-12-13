@@ -414,9 +414,10 @@ export async function updateOrderStatus(DB, payload) {
   if (!(ORDER_TRANSITIONS[cur.status] || []).includes(status))
     return fail('invalid_transition', `不允许的状态流转: ${cur.status} → ${status}`)
   const items = jparse(cur.items, [])
-  // 取消 = 释放本单占用的有限库存（不限售项由 releaseStock 内 CASE 条件天然跳过）
-  if (status === 'cancelled' && items.length) await releaseStock(DB, items, { orderId, actor: 'admin' })
-  // 误取消恢复（cancelled→pending）= 重新占用；库存已被别人占走则拒绝恢复，状态不动
+  // 误取消恢复（cancelled→pending）= 重新占用；库存已被别人占走则拒绝恢复，状态不动。
+  // 注意：占用（reserveStock）必须放在乐观锁之前，因为它有「库存不足」守卫——不足则拒绝迁移；
+  // 而取消释放（releaseStock）没有守卫、必然成功，必须与乐观锁成功绑定（见下方成功分支），
+  // 否则两个并发取消会各回补一次库存、抢占失败方留下凭空多出的可售库存（超卖）。
   if (cur.status === 'cancelled' && status === 'pending' && items.length) {
     const err = await reserveStock(DB, items, { orderId, actor: 'admin' })
     if (err) return err
@@ -431,6 +432,10 @@ export async function updateOrderStatus(DB, payload) {
     if (cur.status === 'cancelled' && status === 'pending' && items.length) await releaseStock(DB, items, { orderId, actor: 'system' })
     return fail('concurrent_update', '订单已被他人更新，请刷新后重试')
   }
+  // 取消 = 释放本单占用的有限库存（不限售项由 releaseStock 内 CASE 条件天然跳过）。
+  // 放在乐观锁成功之后：0 变更=本次迁移作废，绝不回补库存、绝不记 void 流水；
+  // 一次成功迁移恰好回补一次，与上面 cancelled→pending 的失败回补路径对称（第 8/256 轮）。
+  if (status === 'cancelled' && items.length) await releaseStock(DB, items, { orderId, actor: 'admin' })
   return { code: 0 }
 }
 

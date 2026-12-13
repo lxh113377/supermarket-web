@@ -18,5 +18,9 @@
 **卡点**：CI secret `CLOUDFLARE_API_TOKEN` 缺少 `Pages:Edit` 权限。
 **实测**：CI run 49020334741（head=3d57411）deploy job "Deploy to Cloudflare Pages" 步骤失败，wrangler 报错 `Authentication error [code: 10000]`，API 路径 `/accounts/04b1466b2606b678a332fe6f26aa87ec/pages/projects/supermarket-web` 认证失败。CI gates（53 步）与 Deep Gates（26 步）全部 success，唯一失败是部署步骤。
 **下一步**：在 Cloudflare 控制台创建带 `Pages:Edit` 权限的 API Token，更新 GitHub 仓库 Secret `CLOUDFLARE_API_TOKEN`，重新 push 触发 CI deploy。
+## 2026-12-13 第 8 轮：并发取消重复回补库存修复同样受部署缺口挡住
+**卡点**：同上（外部令牌权限缺口，非代码缺陷）。
+**实测**：第 8 轮修复（`releaseStock` 移到乐观锁成功后）已提交，本地 verify 全绿（vitest 2425/2425、backend 212/0、verify rc=0）；部署通道仍被同一 `Pages:Edit` 缺口挡住，未能上线。
+**下一步**：令牌权限到位后，随第 7 轮一起按 `chaoshi-web-deploy` 重部署并线上验证两处修复。
 ## 更早轮次摘要
 > 第 93–96 轮逐字见 `part284`、`part285`；更早轮次见 `part262`。
