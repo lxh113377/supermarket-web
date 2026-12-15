@@ -1,14 +1,14 @@
 {
   "schema": "chaoshi-d1-remote-usage-v1",
-  "retrievedAtUtc": "2026-12-12T16:52:26.334Z",
+  "retrievedAtUtc": "2026-12-15T23:15:08.345Z",
   "endpoint": "https://api.cloudflare.com/client/v4/graphql",
   "accountResolvedVia": "env",
   "databaseName": "supermarket",
   "windowUtc": {
-    "today_geq": "2026-12-12T00:00:00Z",
-    "today_lt": "2026-12-13T00:00:00Z",
-    "hist_geq": "2026-12-06T00:00:00Z",
-    "hist_lt": "2026-12-13T00:00:00Z"
+    "today_geq": "2026-12-15T00:00:00Z",
+    "today_lt": "2026-12-16T00:00:00Z",
+    "hist_geq": "2026-12-09T00:00:00Z",
+    "hist_lt": "2026-12-16T00:00:00Z"
   },
   "quota": {
     "rows_written_free_per_day": 100000,
@@ -18,34 +18,82 @@
   },
   "channels": {
     "graphql": {
-      "state": "UNREACHABLE",
-      "retrievedAt": "2026-12-12T16:52:26.335Z",
-      "rowsRead": null,
-      "rowsWritten": null,
-      "byDateUtc": [],
-      "reason": "authz not authorized for that account"
+      "state": "VERIFIED",
+      "retrievedAt": "2026-12-15T23:15:08.346Z",
+      "rowsRead": 8313,
+      "rowsWritten": 1422,
+      "byDateUtc": [
+        [
+          "2026-12-09",
+          {
+            "rowsRead": 4827,
+            "rowsWritten": 1446
+          }
+        ],
+        [
+          "2026-12-10",
+          {
+            "rowsRead": 16287,
+            "rowsWritten": 1461
+          }
+        ],
+        [
+          "2026-12-11",
+          {
+            "rowsRead": 13340,
+            "rowsWritten": 1552
+          }
+        ],
+        [
+          "2026-12-12",
+          {
+            "rowsRead": 7740,
+            "rowsWritten": 1446
+          }
+        ],
+        [
+          "2026-12-13",
+          {
+            "rowsRead": 30014,
+            "rowsWritten": 1461
+          }
+        ],
+        [
+          "2026-12-14",
+          {
+            "rowsRead": 31489,
+            "rowsWritten": 1458
+          }
+        ],
+        [
+          "2026-12-15",
+          {
+            "rowsRead": 8313,
+            "rowsWritten": 1422
+          }
+        ]
+      ],
+      "reason": null
     },
     "wrangler": {
       "state": "VERIFIED",
-      "retrievedAt": "2026-12-12T16:52:29.318Z",
+      "retrievedAt": "2026-12-15T23:15:10.165Z",
       "rolling24h": {
-        "rows_read_24h": 0,
-        "rows_written_24h": 0,
-        "read_queries_24h": 0,
-        "write_queries_24h": 0
+        "rows_read_24h": 5527,
+        "rows_written_24h": 29,
+        "read_queries_24h": 73,
+        "write_queries_24h": 11
       },
       "databaseId": "4bfc0283-d307-4285-9f02-dc230cfe4f5c",
       "reason": null
     }
   },
-  "verdict": "RED",
+  "verdict": "OK",
   "legs": {
     "total": 8,
-    "passed": 5,
-    "failed": 1,
-    "skipped": 2
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0
   },
-  "failureIds": [
-    "U7"
-  ]
+  "failureIds": []
 }
